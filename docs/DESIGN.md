@@ -1,6 +1,6 @@
 # Design: well, reservoir and irrigation management
 
-Status: draft for review. No code exists yet.
+Status: approved. Phase 1 is implemented; section 10 lists what is still open.
 
 This document covers two repositories:
 
@@ -74,9 +74,9 @@ An optional daily window, 23:00–01:00 in the reference installation, in local 
 
 | Mode | Behaviour |
 | --- | --- |
-| Economy | Fills only below a chosen reserve, optionally only in chosen hours or when a chosen entity (such as solar surplus) is on |
+| Economy | Starts only below a chosen reserve, optionally only while a chosen entity is on (a schedule or a solar surplus) |
 | Normal | Fills whenever the reservoir is not full and the well has enough water |
-| Maximum | As Normal, but ignores Economy limits and uses all time outside the rest period |
+| Maximum | Starts as soon as the level is `min_spread` above the stop level. Water flows into a low well faster, so this gets the most out of a weak one |
 
 An optional automatic selection picks the mode from the stored volume and the well yield. No mode overrides the stop level, the rest period or a protection.
 
@@ -86,7 +86,7 @@ The first matching rule wins:
 
 1. Control is off: do nothing. In monitor only, the rules below are evaluated and logged, but no command is sent.
 2. A fault is active: off.
-3. A required sensor is unavailable or stale: off.
+3. A required sensor is unavailable: off after a short grace period.
 4. Level is below the stop level: off.
 5. Rest period: off.
 6. Reservoir is full: off, using the gentle stop below.
@@ -117,7 +117,8 @@ Power readings may arrive late, so level and flow are the primary signals. Power
 
 - hardware dry-run protection in the converter or pump;
 - plug set to stay off after a power failure;
-- optionally, a countdown in the plug that the integration keeps renewing while pumping, if the plug supports it. This must be tested on the real device.
+- in active control, the integration switches the pump off when Home Assistant shuts down normally;
+- optionally (not implemented yet), a countdown in the plug that the integration keeps renewing while pumping, if the plug supports it. This must be tested on the real device.
 
 ## 6. Calculations
 
@@ -146,16 +147,16 @@ Water totals from the meter are preferred. If there is only a flow rate, it is i
 
 Per well:
 
-- `sensor`: status and reason, 24 h maximum, effective start level, yield per day, water today
+- `sensor`: status and reason, 24 h maximum, effective start level, water today, yield per day (phase 2)
 - `binary_sensor`: pumping, problem
 - `select`: pumping mode, control (off, monitor only, active)
-- `number`: start offset, stop level, minimum spread
+- `number`: start offset or start level, stop level, minimum spread, economy reserve
 - `time`: rest start, rest end
 - `button`: reset fault
 
 Per reservoir:
 
-- `sensor`: state (full, partial, empty), stored volume, measured usable volume, inflow, outflow
+- `sensor`: state (full, partial, empty), stored volume, inflow, outflow, measured usable volume (phase 2)
 - `binary_sensor`: filling
 
 Status is a fixed set of keys with values as attributes, so the card can translate it. Rarely changed options, such as delays and limits, stay in the integration's options.
@@ -174,7 +175,7 @@ The reservoir is the main figure: the stored volume when known, otherwise full, 
 
 **Division of editing:** adding a well or reservoir and choosing its sensors happens in Home Assistant's own dialogs. The card changes everyday settings by writing to the entities above.
 
-The card is a dependency-free JavaScript module. It is translated into English and Slovak, follows the Home Assistant theme, and works at phone width. It should also display ordinary sensors without the integration, but then without calculated values or control settings.
+The card is a dependency-free JavaScript module. It is translated into English and Slovak, follows the Home Assistant theme, and works at phone width. Showing ordinary sensors without the integration, without calculated values or control settings, is planned.
 
 ## 9. Migration from existing automations
 
@@ -187,8 +188,8 @@ The old automations and the integration must never control the same switch at th
 
 ## 10. Phases
 
-1. Integration: one or more wells and reservoirs, thresholds, rest period, protection, monitor-only mode. Card: summary, cross-section, settings.
-2. Yield, stored volume, learning of the usable volume, automatic mode.
+1. **Done.** Integration: wells and reservoirs, thresholds, rest period, protection, monitor-only mode, stored volume. Card: summary, cross-section, settings.
+2. Yield, learning of the usable volume, automatic mode, card without the integration.
 3. Consumption section, and irrigation zones and schedule as an optional module.
 
 The decision logic is a pure function of inputs and time, so every rule in section 4.4 and every protection can be tested without Home Assistant.
@@ -200,4 +201,4 @@ The decision logic is a pure function of inputs and time, so every rule in secti
 - Is the plug rated for the converter's load and inrush current?
 - What ends a zone cycle today: Home Assistant or the valve itself?
 - Which float state means "full" and "empty" when a float loses its connection?
-- Suitable defaults for delays, minimum off time, starts per hour and minimum spread.
+- Are the defaults for delays, minimum off time, starts per hour and minimum spread right for most wells?
