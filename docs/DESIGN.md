@@ -84,8 +84,8 @@ An optional automatic selection picks the mode from the stored volume and the we
 
 The first matching rule wins:
 
-1. A fault is active: off.
-2. Control is disabled or set to monitor only: send no commands.
+1. Control is off: do nothing. In monitor only, the rules below are evaluated and logged, but no command is sent.
+2. A fault is active: off.
 3. A required sensor is unavailable or stale: off.
 4. Level is below the stop level: off.
 5. Rest period: off.
