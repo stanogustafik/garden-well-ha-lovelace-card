@@ -649,7 +649,7 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .zone small { display: block; font-size: 12px; color: var(--secondary-text-color); }
 .zone select { width: 52px; padding: 8px 4px; }
 .zone input[type=number] { width: 52px; padding: 8px 2px; text-align: center; appearance: textfield; }
-.zone .button { flex: none; width: 40px; padding: 0; font-size: 20px; }
+.zone .button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; flex: none; width: 40px; padding: 0; font-size: 20px; }
 .warning { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 1.4; background: color-mix(in srgb, #ffa53d 22%, transparent); }
 .condition { display: flex; gap: 12px; padding: 10px 0; }
 .condition > input { flex: none; margin: 0; }
@@ -1652,6 +1652,38 @@ class GardenIrrigationCard extends BaseCard {
     return { columns: 12, min_columns: 9 };
   }
 
+  _listen() {
+    this._card.addEventListener("pointerdown", (event) => this._onPress(event));
+    for (const name of ["pointerup", "pointerleave", "pointercancel"]) {
+      this._card.addEventListener(name, () => clearTimeout(this._hold));
+    }
+    this._card.addEventListener("contextmenu", (event) => {
+      if (event.target.closest('[data-act="minutes"]')) event.preventDefault();
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this._hold);
+  }
+
+  /** Holding plus or minus changes the minutes quickly. */
+  _onPress(event) {
+    clearTimeout(this._hold);
+    this._held = false;
+    const button = event.target.closest('[data-act="minutes"]');
+    if (!button || event.button) return;
+    const { zone, step } = button.dataset;
+    const repeat = () => {
+      if (!this._draft) return;
+      this._held = true;
+      this._setMinutes(zone, this._zone(zone).minutes + Number(step));
+      this._refresh();
+      this._hold = setTimeout(repeat, 90);
+    };
+    this._hold = setTimeout(repeat, 450);
+  }
+
   // --- Data -----------------------------------------------------------------
 
   /** Return the entities of the irrigation by their translation keys. */
@@ -1769,7 +1801,8 @@ class GardenIrrigationCard extends BaseCard {
           ? draft.days.filter((item) => item !== chosen)
           : [...draft.days, chosen].sort();
       },
-      minutes: () => this._setMinutes(zone, this._zone(zone).minutes + Number(step)),
+      // After holding, the final click would add one more.
+      minutes: () => this._held || this._setMinutes(zone, this._zone(zone).minutes + Number(step)),
       save: () => this._save(),
       delete: () => {
         if (!confirm(this._t.irrigation.confirmDelete(draft.name))) return;
@@ -1791,6 +1824,7 @@ class GardenIrrigationCard extends BaseCard {
       enable: () => this._call("switch", "turn_on", this._ids.enabled, {}),
     };
     actions[act]?.();
+    this._held = false;
     this._refresh();
   }
 
@@ -2084,9 +2118,9 @@ class GardenIrrigationCard extends BaseCard {
         isUsed
           ? `<select data-field="order" ${data} aria-label="${name}: ${esc(t.order)}">${options.join("")}</select>`
           : ""
-      }<button class="button" data-act="minutes" data-step="-5" ${data} aria-label="${name}: −5">−</button><input type="number" inputmode="numeric" min="0" max="600" step="any" value="${
+      }<button class="button" data-act="minutes" data-step="-1" ${data} aria-label="${name}: −1">−</button><input type="number" inputmode="numeric" min="0" max="600" step="any" value="${
         zone.minutes
-      }" data-field="minutes" ${data} aria-label="${name}: ${esc(t.minutes)}"><button class="button" data-act="minutes" data-step="5" ${data} aria-label="${name}: +5">+</button></div>`;
+      }" data-field="minutes" ${data} aria-label="${name}: ${esc(t.minutes)}"><button class="button" data-act="minutes" data-step="1" ${data} aria-label="${name}: +1">+</button></div>`;
     });
     const minutes = programLength(draft);
     const litres = programLitres(draft, this._flows);
