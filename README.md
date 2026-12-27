@@ -2,7 +2,7 @@
 
 [Slovenská verzia](README.sk.md)
 
-A Home Assistant dashboard card for wells, pumps and reservoirs. It shows a cross-section of the garden with live levels and flows, explains why the pump is on or off, and lets you tune the pumping.
+A Home Assistant dashboard card for wells, rainwater tanks and pumps. It shows a cross-section of the garden with live levels and flows, explains why the pump is on or off, and lets you tune the pumping.
 
 ![Card with a well, a reservoir and running pumps](docs/card.png)
 
@@ -12,12 +12,12 @@ The card needs the [Well Management integration](https://github.com/stanogustafi
 
 Requires Home Assistant 2025.7 or newer.
 
-1. Install the integration and add a reservoir and a well to it.
+1. Install the integration and add your water source to it.
 2. In HACS, open the menu, choose **Custom repositories** and add this repository as a **Dashboard**.
 3. Install **Garden Well Card** and reload the browser.
 4. Edit a dashboard, choose **Add card** and pick **Garden Well Card**.
 
-The card finds your wells by itself.
+The card finds your systems by itself and draws a well, a well with a reservoir, or a rainwater tank.
 
 ## Options
 
@@ -26,9 +26,9 @@ All options are available in the visual editor.
 | Option | Default | Description |
 | --- | --- | --- |
 | `title` | Garden | Heading of the card |
-| `devices` | all wells | Device IDs of the wells to show |
+| `devices` | all | Device IDs of the wells and reservoirs to show |
 | `sensors` | none | Entities shown under the title, such as temperature, soil moisture or rain |
-| `show_settings` | `true` | Show the collapsible settings |
+| `settings` | `basic` | `none`, `basic` (pumping mode, and ignoring a suspect sensor) or `all` (also levels, rest period and control) |
 
 ```yaml
 type: custom:garden-well-card
@@ -39,11 +39,14 @@ sensors:
   - binary_sensor.rain
 ```
 
+A good setup is this card with `basic` settings on the everyday dashboard, and a second one with `all` on a separate dashboard. Hiding settings is not a security lock: users can still change the entities elsewhere in Home Assistant.
+
 ## Good to know
 
 - Pipes move only while water flows. A pump that is switched on but idle is shown as "on, idle".
 - Tap the well, the reservoir or a pump to see its history and details.
 - The reservoir shows litres once the integration knows them, otherwise full, partly full or empty.
+- If level sensors contradict each other, the card names the suspect and lets you ignore it until you repair it.
 - The card is in English and Slovak and follows your Home Assistant language and theme.
 
 Plans and background are in the [design document](docs/DESIGN.md).

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { discover, esc, layoutWell, num } from "../garden-well-card.js";
+import { discover, esc, layoutWell, num, settingsLevel } from "../garden-well-card.js";
 
 const entity = (entity_id, translation_key, device_id, platform = "well_management") => ({
   entity_id,
@@ -10,34 +10,55 @@ const entity = (entity_id, translation_key, device_id, platform = "well_manageme
   platform,
 });
 
+const attributes = (system_id) => ({ state: "x", attributes: { system_id } });
 const hass = {
   entities: Object.fromEntries(
     [
       entity("sensor.a", "status", "well1"),
       entity("sensor.b", "status", "well2"),
+      entity("sensor.c", "status", "lonely"),
       entity("sensor.r", "reservoir_state", "tank"),
       entity("sensor.s", "stored", "tank"),
+      entity("sensor.rain", "reservoir_state", "rain"),
+      entity("sensor.rs", "outlet_status", "rain"),
       entity("sensor.x", "status", "other", "something_else"),
     ].map((item) => [item.entity_id, item]),
   ),
   states: {
-    "sensor.a": { state: "pumping", attributes: { reservoir_id: "R" } },
-    "sensor.b": { state: "pumping", attributes: { reservoir_id: null } },
-    "sensor.r": { state: "full", attributes: { reservoir_id: "R" } },
+    "sensor.a": attributes("S1"),
+    "sensor.b": attributes("S1"),
+    "sensor.c": attributes("S2"),
+    "sensor.r": attributes("S1"),
+    "sensor.rain": attributes("S3"),
   },
 };
+const shown = (devices) =>
+  discover(hass, devices).map(({ well, reservoir }) => [well?.device, reservoir?.device]);
 
-test("finds wells and their reservoirs", () => {
-  const wells = discover(hass);
-  assert.deepEqual(
-    wells.map((well) => [well.status, well.reservoir?.stored]),
-    [
-      ["sensor.a", "sensor.s"],
-      ["sensor.b", undefined],
-    ],
-  );
-  assert.equal(discover(hass, ["well2"]).length, 1);
+test("finds every kind of system", () => {
+  assert.deepEqual(shown(), [
+    ["well1", "tank"],
+    ["well2", "tank"],
+    ["lonely", undefined],
+    [undefined, "rain"],
+  ]);
   assert.deepEqual(discover({ states: {} }), []);
+});
+
+test("shows only chosen devices", () => {
+  assert.deepEqual(shown(["well2"]), [["well2", "tank"]]);
+  assert.deepEqual(shown(["well2", "tank"]), [["well2", "tank"]]);
+  assert.deepEqual(shown(["tank"]), [
+    ["well1", "tank"],
+    ["well2", "tank"],
+  ]);
+  assert.deepEqual(shown(["rain"]), [[undefined, "rain"]]);
+});
+
+test("settings are basic unless chosen otherwise", () => {
+  assert.equal(settingsLevel({}), "basic");
+  assert.equal(settingsLevel({ show_settings: false }), "none");
+  assert.equal(settingsLevel({ settings: "all" }), "all");
 });
 
 test("reads numbers", () => {

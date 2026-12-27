@@ -3,13 +3,13 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const DOMAIN = "well_management";
 
 const TEXTS = {
   en: {
     title: "Garden",
-    empty: "No well found. Install the Well Management integration and add a reservoir and a well.",
+    empty: "No water system found. Install the Well Management integration and add your water source.",
     loading: "Waiting for Home Assistant to start",
     pumping: "pumping",
     ready: "on, idle",
@@ -40,16 +40,31 @@ const TEXTS = {
     confirmActive:
       "The integration will now switch the pump. Have you turned off your other automations for it?",
     failed: "The change was not saved.",
+    dry: "Dry",
+    enough: "Water OK",
+    byFloats: "Controlled by the floats",
+    suspect: "Suspect",
+    contradict: "The level sensors contradict each other",
+    ignored: "Ignored",
+    lost: "Unavailable",
+    signals: { level: "numeric sensor", low: "low float", high: "high float" },
+    ignore_level: "Ignore numeric sensor",
+    ignore_low: "Ignore low float",
+    ignore_high: "Ignore high float",
+    outlet_control: "Outlet pump control",
     form: {
       title: "Title",
-      devices: "Wells to show (all if empty)",
+      devices: "Wells and reservoirs to show (all if empty)",
       sensors: "Sensors under the title",
-      show_settings: "Show settings",
+      settings: "Settings on the card",
+      none: "None",
+      basic: "Basic: pumping mode and broken sensors",
+      all: "All, including levels and control",
     },
   },
   sk: {
     title: "Záhrada",
-    empty: "Nenašla sa žiadna studňa. Nainštalujte integráciu Well Management a pridajte nádrž a studňu.",
+    empty: "Nenašiel sa žiadny vodný systém. Nainštalujte integráciu Well Management a pridajte svoj zdroj vody.",
     loading: "Čaká sa na spustenie Home Assistantu",
     pumping: "čerpá",
     ready: "zapnuté, stojí",
@@ -80,11 +95,26 @@ const TEXTS = {
     confirmActive:
       "Integrácia bude odteraz spínať čerpadlo. Máte vypnuté ostatné automatizácie, ktoré ho ovládajú?",
     failed: "Zmena sa neuložila.",
+    dry: "Sucho",
+    enough: "Voda OK",
+    byFloats: "Riadi sa plavákmi",
+    suspect: "Podozrivý",
+    contradict: "Snímače hladiny si odporujú",
+    ignored: "Ignoruje sa",
+    lost: "Nedostupný",
+    signals: { level: "číselný snímač", low: "spodný plavák", high: "horný plavák" },
+    ignore_level: "Ignorovať číselný snímač",
+    ignore_low: "Ignorovať spodný plavák",
+    ignore_high: "Ignorovať horný plavák",
+    outlet_control: "Riadenie výstupného čerpadla",
     form: {
       title: "Názov",
-      devices: "Zobrazené studne (všetky, ak je prázdne)",
+      devices: "Zobrazené studne a nádrže (všetky, ak je prázdne)",
       sensors: "Senzory pod názvom",
-      show_settings: "Zobraziť nastavenia",
+      settings: "Nastavenia v karte",
+      none: "Žiadne",
+      basic: "Základné: režim čerpania a chybné snímače",
+      all: "Všetky vrátane hladín a riadenia",
     },
   },
 };
@@ -108,7 +138,7 @@ export const num = (value) => {
   return Number.isFinite(result) ? result : null;
 };
 
-/** Find the wells of the integration, each with its reservoir. */
+/** Find what to draw: one view per well, or per reservoir that has no well. */
 export function discover(hass, devices) {
   const byDevice = new Map();
   for (const entity of Object.values(hass.entities || {})) {
@@ -119,18 +149,30 @@ export function discover(hass, devices) {
     byDevice.get(entity.device_id)[entity.translation_key] = entity.entity_id;
   }
   const parts = [...byDevice.values()];
-  const reservoirs = new Map();
-  for (const part of parts) {
-    const id = hass.states[part.reservoir_state]?.attributes.reservoir_id;
-    if (id) reservoirs.set(id, part);
+  const system = (entityId) => hass.states[entityId]?.attributes.system_id;
+  const wells = parts.filter((part) => part.status);
+  const reservoirs = parts.filter((part) => part.reservoir_state);
+  const views = wells.map((well) => ({
+    well,
+    reservoir: reservoirs.find(
+      (item) => system(item.reservoir_state) && system(item.reservoir_state) === system(well.status),
+    ),
+  }));
+  for (const reservoir of reservoirs) {
+    if (!views.some((view) => view.reservoir === reservoir)) views.push({ reservoir });
   }
-  return parts
-    .filter((part) => part.status && (!devices?.length || devices.includes(part.device)))
-    .map((well) => ({
-      ...well,
-      reservoir: reservoirs.get(hass.states[well.status]?.attributes.reservoir_id),
-    }));
+  return views.filter(
+    ({ well, reservoir }) =>
+      !devices?.length ||
+      devices.includes(well?.device) ||
+      (devices.includes(reservoir?.device) &&
+        !wells.some((item) => devices.includes(item.device))),
+  );
 }
+
+/** Return which settings the card shows: none, basic or all. */
+export const settingsLevel = (config) =>
+  config.settings ?? (config.show_settings === false ? "none" : "basic");
 
 const WELL_TOP = 98;
 const WELL_BOTTOM = 246;
@@ -184,7 +226,8 @@ function morph(from, to) {
       from.localName === "select"
         ? from.querySelector("option[selected]")?.value
         : from.getAttribute("value");
-    if (value !== undefined && value !== null && from.value !== value) from.value = value;
+    if (from.type === "checkbox") from.checked = to.hasAttribute("checked");
+    else if (value !== undefined && value !== null && from.value !== value) from.value = value;
   }
 }
 
@@ -233,10 +276,17 @@ summary span { float: right; color: var(--secondary-text-color); }
 input, select { font: inherit; font-size: 16px; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; box-sizing: border-box; min-height: 40px; }
 input[type=number] { width: 92px; text-align: right; }
 .reset { font: inherit; width: calc(100% - 32px); margin: 12px 16px; min-height: 44px; cursor: pointer; border: 0; border-radius: 8px; color: #fff; background: #b3261e; }
+.notices { padding: 8px 16px 0; font-size: 14px; line-height: 1.5; }
+.notices:empty { display: none; }
+.notices .bad { color: var(--error-color, #db4437); }
+input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--primary-color); }
+.ring { stroke: #8d847b; stroke-width: 1; opacity: .5; }
+.house { fill: #6e6259; }
+.roof { fill: #99503f; }
 .error { padding: 0 0 12px; color: var(--error-color, #db4437); }
 `;
 
-const SETTINGS = [
+const WELL_SETTINGS = [
   "control",
   "mode",
   "start_offset",
@@ -247,6 +297,7 @@ const SETTINGS = [
   "rest_start",
   "rest_end",
 ];
+const IGNORE_SETTINGS = ["ignore_level", "ignore_low", "ignore_high"];
 
 class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
   static getConfigForm() {
@@ -260,12 +311,20 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
             device: {
               multiple: true,
               filter: { integration: DOMAIN },
-              entity: { integration: DOMAIN, domain: "select" },
             },
           },
         },
         { name: "sensors", selector: { entity: { multiple: true } } },
-        { name: "show_settings", default: true, selector: { boolean: {} } },
+        {
+          name: "settings",
+          default: "basic",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: ["none", "basic", "all"].map((value) => ({ value, label: labels[value] })),
+            },
+          },
+        },
       ],
       computeLabel: (schema) => labels[schema.name],
     };
@@ -280,6 +339,9 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       if (config[key] !== undefined && !Array.isArray(config[key])) {
         throw new Error(`"${key}" must be a list`);
       }
+    }
+    if (config.settings !== undefined && !["none", "basic", "all"].includes(config.settings)) {
+      throw new Error('"settings" must be none, basic or all');
     }
     this._config = config;
     this._seen = undefined;
@@ -342,6 +404,13 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     if (!entityId) return;
     const value = field.value;
     const domain = entityId.split(".")[0];
+    if (domain === "switch") {
+      const wanted = field.checked;
+      this._call(domain, wanted ? "turn_on" : "turn_off", entityId, {}, () => {
+        field.checked = !wanted;
+      });
+      return;
+    }
     const restore = () => {
       field.value = this._hass.states[entityId]?.state ?? "";
     };
@@ -350,7 +419,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       restore();
       return;
     }
-    if (key === "control" && value === "active" && !confirm(this._t.confirmActive)) {
+    if (key.endsWith("control") && value === "active" && !confirm(this._t.confirmActive)) {
       restore();
       return;
     }
@@ -381,8 +450,8 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     const hass = this._hass;
     if (!hass || !this._config || !this._card) return;
     this._t = texts(hass.locale?.language || hass.language);
-    const wells = discover(hass, this._config.devices);
-    const watched = this._watched(wells).map((id) => hass.states[id]);
+    const views = discover(hass, this._config.devices);
+    const watched = this._watched(views).map((id) => hass.states[id]);
     const seen = [hass.entities, hass.locale, hass.formatEntityState, ...watched];
     if (
       this._seen?.length === seen.length &&
@@ -393,22 +462,20 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._seen = seen;
     const next = document.createElement("template");
     next.innerHTML = `${this._header()}${
-      wells.length
-        ? wells.map((well) => this._well(well)).join("")
+      views.length
+        ? views.map((view) => this._view(view)).join("")
         : `<div class="empty">${esc(this._t.empty)}</div>`
     }`;
     morphChildren(this._card, next.content);
   }
 
-  _watched(wells) {
+  _watched(views) {
     const ids = [...(this._config.sensors || [])];
-    for (const well of wells) {
-      const { reservoir = {}, device, ...entities } = well;
-      const { device: _, ...others } = reservoir;
-      ids.push(...Object.values(entities), ...Object.values(others));
-      ids.push(this._hass.states[well.status]?.attributes.pump);
-      const outlet = this._hass.states[reservoir.reservoir_state]?.attributes || {};
-      ids.push(outlet.outlet_pump, outlet.outlet_power);
+    for (const { well = {}, reservoir = {} } of views) {
+      for (const { device, ...entities } of [well, reservoir]) ids.push(...Object.values(entities));
+      for (const id of [well.status, reservoir.outlet_status]) {
+        ids.push(this._state(id)?.attributes.switch);
+      }
     }
     return ids.filter(Boolean);
   }
@@ -446,25 +513,63 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     return `<header><h2>${esc(this._config.title || this._t.title)}</h2><div class="chips">${chips}</div></header>`;
   }
 
-  _well(well) {
-    const status = this._state(well.status);
-    const info = status?.attributes || {};
-    const locked = info.fault && this._state(well.reset_fault);
-    return `<section>${this._summary(well, status, info)}
-      <div>${locked ? `<button class="reset" data-reset="${esc(well.reset_fault)}">${esc(this._t.reset_fault)}</button>` : ""}</div>
-      ${this._scene(well, info)}
-      <div>${this._config.show_settings === false ? "" : this._settings(well)}</div></section>`;
+  _view({ well, reservoir }) {
+    const resets = [well?.reset_fault, reservoir?.outlet_reset_fault].filter((id, index) => {
+      const status = [well?.status, reservoir?.outlet_status][index];
+      return id && this._state(id) && this._state(status)?.attributes.fault;
+    });
+    const buttons = resets.map(
+      (id) =>
+        `<button class="reset" data-reset="${esc(id)}">${esc(this._t.reset_fault)}${
+          resets.length > 1 ? `: ${esc(this._name(id))}` : ""
+        }</button>`,
+    );
+    return `<section>${this._summary(well, reservoir)}
+      <div class="notices">${this._notices(well)}${this._notices(reservoir)}</div>
+      <div>${buttons.join("")}</div>
+      ${this._scene(well, reservoir)}
+      <div>${this._settings(well, reservoir)}</div></section>`;
   }
 
-  _summary(well, status, info) {
+  _device(part) {
+    const device = this._hass.devices?.[part?.device];
+    return device?.name_by_user || device?.name || "";
+  }
+
+  /** Tell which sensors need attention. */
+  _notices(place) {
+    if (!place) return "";
     const t = this._t;
-    const name = this._hass.devices?.[well.device]?.name_by_user ||
-      this._hass.devices?.[well.device]?.name || "";
+    const status = this._state(place.status);
+    const info = (status || this._state(place.reservoir_state))?.attributes || {};
+    const name = this._device(place);
+    const list = (signals) => signals.map((signal) => t.signals[signal]).join(", ");
+    const lines = [];
+    const suspects = info.suspects || [];
+    if (suspects.length > 1) lines.push(["bad", t.contradict]);
+    else if (suspects.length) lines.push(["bad", `${t.suspect}: ${list(suspects)}`]);
+    if (info.lost?.length) lines.push(["bad", `${t.lost}: ${list(info.lost)}`]);
+    if (info.ignored?.length) lines.push(["", `${t.ignored}: ${list(info.ignored)}`]);
+    if (info.level && info.decided_by === "floats") lines.push(["", t.byFloats]);
+    return lines
+      .map(([kind, text]) => `<div class="${kind}">${esc(name)}: ${esc(text)}</div>`)
+      .join("");
+  }
+
+  _summary(well, reservoir) {
+    const t = this._t;
+    const name = this._device(well || reservoir);
+    // Without a well the pump behind the reservoir is the main topic, if there is one.
+    const status =
+      this._state(well?.status) ||
+      this._state(reservoir?.outlet_status) ||
+      this._state(reservoir?.reservoir_state);
     if (!known(status)) {
       return `<div class="status"><b>${esc(name)}</b><small>${esc(t.loading)}</small></div>`;
     }
+    const info = status.attributes;
     const details = [];
-    const start = num(this._state(well.effective_start));
+    const start = num(this._state(well?.effective_start));
     if (["well_recovering", "well_too_low", "level_low"].includes(status.state)) {
       if (info.water_level != null && start !== null) {
         details.push(
@@ -481,39 +586,69 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       }).format(new Date(info.until));
       details.push(`${t.until} ${time}`);
     }
-    const control = this._state(well.control);
+    const control = this._state(well?.control || reservoir?.outlet_control);
     if (control?.state === "monitor") {
       let note = this._format(control);
-      const pump = this._state(info.pump)?.state;
+      const pump = this._state(info.switch)?.state;
       if (info.pump_should_be_on === true && pump === "off") note += `: ${t.wouldOn}`;
       if (info.pump_should_be_on === false && pump === "on") note += `: ${t.wouldOff}`;
       details.push(note);
     }
-    const problem = this._state(well.problem)?.state === "on" ? " problem" : "";
-    return `<div class="status${problem}"><b>${esc(name)}: ${esc(
+    const problem = [well?.problem, reservoir?.problem].some(
+      (id) => this._state(id)?.state === "on",
+    );
+    return `<div class="status${problem ? " problem" : ""}"><b>${esc(name)}: ${esc(
       this._format(status),
     )}</b><small>${details.map(esc).join("<br>")}</small></div>`;
   }
 
-  _pumpText(isOn, moving, movingText, flow, power) {
+  /** Describe a pump. Without a switch only the meters tell what it does. */
+  _pump(info, statusId, pumpingId, movingText) {
     const t = this._t;
+    const state = this._state(info.switch);
+    const isOn = known(state) ? state.state === "on" : undefined;
+    const moving = this._state(pumpingId)?.state === "on";
     const parts = [];
-    if (isOn === undefined) parts.push(t.unavailable);
-    else if (moving) parts.push(movingText);
-    else parts.push(isOn ? t.ready : t.off);
-    if (moving && flow != null) parts.push(`${this._number(flow, 1)} L/min`);
-    if (power !== null && power !== undefined) parts.push(`${this._number(power, 0)} W`);
-    return parts.join(" · ");
+    if (moving) parts.push(movingText);
+    else if (info.switch && isOn === undefined) parts.push(t.unavailable);
+    else parts.push(info.switch && isOn ? t.ready : t.off);
+    const flow = num(info.flow_rate);
+    const power = num(info.power_draw);
+    if (power !== null) parts.push(`${this._number(power, 0)} W`);
+    return {
+      moving,
+      flow,
+      name: info.switch ? this._name(info.switch) : t.pump,
+      text: parts.join(" · "),
+      target: info.switch || info.flow || info.power || statusId,
+      flowTarget: info.flow || statusId,
+    };
   }
 
-  _isOn(entityId) {
-    const state = known(this._state(entityId));
-    return state ? state.state === "on" : undefined;
+  _more(entityId, label) {
+    if (!entityId) return "";
+    return `data-more="${esc(entityId)}" role="button" tabindex="0" aria-label="${esc(label)}"`;
   }
 
-  _scene(well, info) {
+  _scene(well, reservoir) {
+    const id = esc((well || reservoir).device);
+    return `<svg class="scene" viewBox="0 22 390 246">
+      <defs>
+        <clipPath id="w-${id}"><rect x="${well && !reservoir ? 51.5 : 33.5}" y="${WELL_TOP}" width="${well && !reservoir ? 127 : 37}" height="${WELL_BOTTOM - WELL_TOP}"/></clipPath>
+        <clipPath id="r-${id}"><rect x="197.5" y="127.5" width="85" height="81"/></clipPath>
+      </defs>
+      <g>${well ? this._drawWell(well, reservoir, id) : this._drawHouse()}</g>
+      <g>${reservoir ? this._drawReservoir(reservoir, id) : ""}</g>
+    </svg>`;
+  }
+
+  _drawWell(well, reservoir, id) {
     const t = this._t;
-    const id = esc(well.device);
+    const status = this._state(well.status);
+    const info = status?.attributes || {};
+    // A well that is its own storage is drawn wide, and its pump serves the garden.
+    const [x, width, labelX] = reservoir ? [32, 40, 82] : [50, 130, 192];
+    const middle = x + width / 2;
     const level = num(info.water_level);
     const at = {
       level,
@@ -521,109 +656,155 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       stop: num(this._state(well.stop_level)),
       max: num(this._state(well.max_level)),
     };
-    const y = layoutWell({ ...at, depth: num(info.well_depth) });
-    const pumping = this._state(well.pumping)?.state === "on";
-    const pumpOn = this._isOn(info.pump);
-    const more = (entityId, label) =>
-      entityId ? `data-more="${esc(entityId)}" role="button" tabindex="0" aria-label="${esc(label)}"` : "";
+    const y = layoutWell({ ...at, depth: num(info.height) });
+    const pump = this._pump(info, well.status, well.pumping, t.pumping);
+    const hasPump = Boolean(info.switch || info.flow || info.power);
     const line = (value, name) =>
-      value === null ? "" : `<path class="mark ${name}" d="M32 ${value.toFixed(1)}h44"/>`;
+      value === null
+        ? ""
+        : `<path class="mark ${name}" d="M${x} ${value.toFixed(1)}h${width + 4}"/>`;
     const label = (value, words, position) =>
       value === null
         ? ""
-        : `<text class="dim" x="82" y="${position.toFixed(1)}">${esc(words)} ${this._number(value, 2)}</text>`;
-    const pumpText = this._pumpText(pumpOn, pumping, t.pumping, info.flow_rate, info.power_draw);
-    const levelText = level === null ? "–" : `${this._number(level, 2)} m`;
-    const ground = 106;
-    const fill = y.level ?? WELL_BOTTOM;
-    return `<svg class="scene" viewBox="0 22 390 246">
-      <defs>
-        <clipPath id="w-${id}"><rect x="33.5" y="${WELL_TOP}" width="37" height="${WELL_BOTTOM - WELL_TOP}"/></clipPath>
-        <clipPath id="r-${id}"><rect x="197.5" y="127.5" width="85" height="81"/></clipPath>
-      </defs>
-      <g ${more(info.level || well.status, `${t.level} ${levelText}`)}>
-        <rect class="hole" x="32" y="${WELL_TOP - 4}" width="40" height="${WELL_BOTTOM - WELL_TOP + 6}"/>
-        <g clip-path="url(#w-${id})"><rect class="water" x="33" y="0" width="38" height="300" style="transform:translateY(${fill.toFixed(1)}px)"/></g>
+        : `<text class="dim" x="${labelX}" y="${position.toFixed(1)}">${esc(words)} ${this._number(value, 2)}</text>`;
+    // Floats alone tell only whether there is water.
+    const guess = info.dry === true ? 0.04 : info.reached === true ? 0.85 : 0.5;
+    const blind = level === null;
+    const fill = blind ? WELL_BOTTOM - (WELL_BOTTOM - WELL_TOP) * guess : y.level;
+    let levelText = "–";
+    if (!blind) levelText = `${this._number(level, 2)} m`;
+    else if (typeof info.dry === "boolean") levelText = info.dry ? t.dry : t.enough;
+    const stored = num(known(this._state(well.stored)));
+    const flowText = pump.moving && pump.flow !== null ? `${this._number(pump.flow, 1)} L/min` : "";
+    const pipe = reservoir ? `M${middle} 222V88H214V136` : `M${middle} 222V92H366`;
+    const rings = reservoir
+      ? ""
+      : [128, 158, 188, 218].map((ring) => `<path class="ring" d="M${x} ${ring}h${width}"/>`).join("");
+    return `<g ${this._more(info.level || well.status, `${t.level} ${levelText}`)}>
+        <rect class="hole" x="${x}" y="${WELL_TOP - 4}" width="${width}" height="${WELL_BOTTOM - WELL_TOP + 6}"/>
+        <g clip-path="url(#w-${id})"><rect class="water ${blind ? "guess" : ""}" x="${x}" y="0" width="${width}" height="300" style="transform:translateY(${fill.toFixed(1)}px)"/></g>
+        <g>${rings}</g>
         <g>${line(y.max, "max")}</g><g>${line(y.start, "")}</g><g>${line(y.stop, "")}</g>
-        <text class="big" x="82" y="130">${levelText}</text>
+        <text class="big" x="${labelX}" y="130">${esc(levelText)}${
+          stored === null ? "" : ` · ${this._number(stored, 0)} L`
+        }</text>
         <g>${label(at.start, t.start, y.startLabel)}</g>
         <g>${label(at.stop, t.stop, y.stopLabel)}</g>
         <g>${label(at.max, t.max, 243)}</g>
       </g>
-      <path class="${pumping ? "flow" : "pipe"}" d="M52 222V88H214V${well.reservoir ? 136 : ground}"/>
-      <g ${more(info.pump, `${this._name(info.pump)} ${pumpText}`)}>
-        <rect class="device ${pumping ? "on" : ""}" x="45" y="214" width="14" height="25" rx="4"/>
-        <rect x="8" y="36" width="172" height="48" fill="transparent"/>
-        <text class="sky" x="16" y="56">${esc(shorten(this._name(info.pump) || t.pump, 22))}</text>
-        <text class="sky sub" x="16" y="73">${esc(pumpText)}</text>
-      </g>
-      <g>${well.reservoir ? this._reservoir(well.reservoir, id, more) : ""}</g>
-    </svg>`;
-  }
-
-  _reservoir(reservoir, id, more) {
-    const t = this._t;
-    const state = this._state(reservoir.reservoir_state);
-    const info = state?.attributes || {};
-    const stored = num(known(this._state(reservoir.stored)));
-    const kind = state?.state;
-    const guess = { full: 0.85, partial: 0.45, empty: 0.04 }[kind];
-    const share = stored === null ? guess : stored / (info.volume || 1);
-    const top = 208.5 - Math.min(Math.max(share ?? 0, 0), 1) * 81;
-    const text = state ? this._format(state) : t.unavailable;
-    const name = this._hass.devices?.[reservoir.device]?.name_by_user ||
-      this._hass.devices?.[reservoir.device]?.name || "";
-    const outflow = num(known(this._state(reservoir.outflow)));
-    const running = outflow !== null && outflow > 0;
-    const hasOutlet = Boolean(info.outlet_pump || reservoir.outflow);
-    const power = info.outlet_power ? num(known(this._state(info.outlet_power))) : null;
-    const pumpText = this._pumpText(this._isOn(info.outlet_pump), running, t.running, null, power);
-    const known3 = ["full", "partial", "empty"].includes(kind);
-    const spray = (x) =>
-      `<path stroke="#aab3ba" stroke-width="4" d="M${x} 104v-9"/>${
-        running
-          ? `<path class="spray" d="M${x} 93q-12 -20 -26 -3M${x} 93q-7 -27 -15 -22M${x} 93q7 -27 15 -22M${x} 93q12 -20 26 -3"/>`
-          : ""
-      }`;
-    return `<g ${more(stored === null ? reservoir.reservoir_state : reservoir.stored, `${name} ${text}`)}>
-        <rect class="hole" x="196" y="126" width="88" height="84" rx="4"/>
-        <g clip-path="url(#r-${id})"><rect class="water ${stored === null ? "guess" : ""}" x="196" y="0" width="88" height="300" style="transform:translateY(${top.toFixed(1)}px)"/></g>
-        <circle class="float ${known3 && kind === "full" ? "on" : ""}" cx="206" cy="140" r="4.5"/>
-        <circle class="float ${known3 && kind !== "empty" ? "on" : ""}" cx="206" cy="199" r="4.5"/>
-        <text class="big" x="196" y="230">${stored === null ? esc(text) : `${this._number(stored, 0)} L`}</text>
-        <text class="dim" x="196" y="246">${esc(shorten(stored === null ? name : `${name} · ${text}`, 34))}</text>
-      </g>
       <g>${
-        hasOutlet
-          ? `<path class="${running ? "flow" : "pipe"}" d="M262 196V92H366"/>
-        ${spray(322)}${spray(364)}
-        <g ${more(info.outlet_pump, `${this._name(info.outlet_pump)} ${pumpText}`)}>
-          <rect class="device ${running ? "on" : ""}" x="250" y="81" width="24" height="21" rx="4"/>
-          ${
-            info.outlet_pump
-              ? `<rect x="188" y="36" width="104" height="42" fill="transparent"/>
-          <text class="sky" x="190" y="56">${esc(shorten(this._name(info.outlet_pump), 14))}</text>
-          <text class="sky sub" x="190" y="73">${esc(pumpText)}</text>`
-              : ""
-          }
+        hasPump
+          ? `<path class="${pump.moving ? "flow" : "pipe"}" d="${pipe}"/>
+        <g>${reservoir ? "" : this._sprinklers(pump.moving)}</g>
+        <g ${this._more(pump.target, `${pump.name} ${pump.text}`)}>
+          <rect class="device ${pump.moving ? "on" : ""}" x="${middle - 7}" y="214" width="14" height="25" rx="4"/>
+          <rect x="8" y="36" width="172" height="48" fill="transparent"/>
+          <text class="sky" x="16" y="56">${esc(shorten(pump.name, 22))}</text>
+          <text class="sky sub" x="16" y="73">${esc(
+            reservoir && flowText ? `${flowText} · ${pump.text}` : pump.text,
+          )}</text>
         </g>
-        <g ${more(info.outlet_flow, `${outflow ?? "–"} L/min`)}>${
-          reservoir.outflow
-            ? `<text class="sky big" x="376" y="40" text-anchor="end">${
-                outflow === null ? "–" : this._number(outflow, 1)
-              } L/min</text>`
-            : ""
-        }</g>`
+        <g>${reservoir ? "" : this._flow(pump)}</g>`
           : ""
       }</g>`;
   }
 
-  _settings(well) {
+  _drawHouse() {
+    return `<rect class="house" x="22" y="58" width="92" height="46"/>
+      <path class="roof" d="M12 60L68 28L124 60Z"/>
+      <path class="pipe" d="M121 60V140H196"/>`;
+  }
+
+  _sprinklers(running) {
+    return [322, 364]
+      .map(
+        (x) =>
+          `<path stroke="#aab3ba" stroke-width="4" d="M${x} 104v-9"/><g>${
+            running
+              ? `<path class="spray" d="M${x} 93q-12 -20 -26 -3M${x} 93q-7 -27 -15 -22M${x} 93q7 -27 15 -22M${x} 93q12 -20 26 -3"/>`
+              : ""
+          }</g>`,
+      )
+      .join("");
+  }
+
+  _flow(pump) {
+    if (pump.flow === null) return "";
+    const text = `${this._number(pump.flow, 1)} L/min`;
+    return `<g ${this._more(pump.flowTarget, text)}><text class="sky big" x="376" y="40" text-anchor="end">${text}</text></g>`;
+  }
+
+  _drawReservoir(reservoir, id) {
     const t = this._t;
-    const rows = SETTINGS.filter((key) => this._state(well[key])).map((key) => {
-      const entityId = well[key];
+    const state = this._state(reservoir.reservoir_state);
+    const info = state?.attributes || {};
+    const outlet = this._state(reservoir.outlet_status)?.attributes;
+    const stored = num(known(this._state(reservoir.stored)));
+    const guess = { full: 0.85, partial: 0.45, empty: 0.04, conflict: 0.45 }[state?.state];
+    const share = stored === null ? guess : stored / (info.volume || 1);
+    const top = 208.5 - Math.min(Math.max(share ?? 0, 0), 1) * 81;
+    const text = state ? this._format(state) : t.unavailable;
+    const name = this._device(reservoir);
+    let caption = name;
+    // A long state would not fit next to the name.
+    if (stored !== null) caption = `${name} · ${text}`.length > 32 ? text : `${name} · ${text}`;
+    const pump =
+      outlet && this._pump(outlet, reservoir.outlet_status, reservoir.outlet_pumping, t.running);
+    const float = (value, on, position) =>
+      typeof value === "boolean"
+        ? `<circle class="float ${on ? "on" : ""}" cx="206" cy="${position}" r="4.5"/>`
+        : "";
+    return `<g ${this._more(stored === null ? reservoir.reservoir_state : reservoir.stored, `${name} ${text}`)}>
+        <rect class="hole" x="196" y="126" width="88" height="84" rx="4"/>
+        <g clip-path="url(#r-${id})"><rect class="water ${stored === null ? "guess" : ""}" x="196" y="0" width="88" height="300" style="transform:translateY(${top.toFixed(1)}px)"/></g>
+        <g>${float(info.reached, info.reached, 140)}</g>
+        <g>${float(info.dry, !info.dry, 199)}</g>
+        <text class="big" x="196" y="230">${stored === null ? esc(shorten(text, 19)) : `${this._number(stored, 0)} L`}</text>
+        <text class="dim" x="196" y="246">${esc(shorten(caption, 32))}</text>
+      </g>
+      <g>${
+        pump
+          ? `<path class="${pump.moving ? "flow" : "pipe"}" d="M262 196V92H366"/>
+        <g>${this._sprinklers(pump.moving)}</g>
+        <g ${this._more(pump.target, `${pump.name} ${pump.text}`)}>
+          <rect class="device ${pump.moving ? "on" : ""}" x="250" y="81" width="24" height="21" rx="4"/>
+          <rect x="188" y="36" width="104" height="42" fill="transparent"/>
+          <text class="sky" x="190" y="56">${esc(shorten(pump.name, 14))}</text>
+          <text class="sky sub" x="190" y="73">${esc(pump.text)}</text>
+        </g>
+        <g>${this._flow(pump)}</g>`
+          : ""
+      }</g>`;
+  }
+
+  /** Return [entity, key, label] for each setting on the card. */
+  _settingRows(well, reservoir) {
+    const t = this._t;
+    const level = settingsLevel(this._config);
+    if (level === "none") return [];
+    const rows = [];
+    const add = (part, key, label = t[key]) => {
+      if (part && this._state(part[key])) rows.push([part[key], key, label]);
+    };
+    if (level === "all") {
+      WELL_SETTINGS.forEach((key) => add(well, key));
+      add(reservoir, "outlet_control");
+    } else {
+      add(well, "mode");
+    }
+    for (const place of [well, reservoir]) {
+      const info = this._state(place?.status || place?.reservoir_state)?.attributes;
+      if (level !== "all" && !info?.suspects?.length && !info?.ignored?.length) continue;
+      IGNORE_SETTINGS.forEach((key) => add(place, key, `${this._device(place)}: ${t[key]}`));
+    }
+    return rows;
+  }
+
+  _settings(well, reservoir) {
+    const t = this._t;
+    const rows = this._settingRows(well, reservoir).map(([entityId, key, name]) => {
       const state = this._state(entityId);
-      const common = `data-set="${esc(entityId)}" data-key="${key}" aria-label="${esc(t[key])}" ${
+      const common = `data-set="${esc(entityId)}" data-key="${key}" aria-label="${esc(name)}" ${
         known(state) ? "" : "disabled"
       }`;
       const domain = entityId.split(".")[0];
@@ -637,17 +818,20 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
               )}</option>`,
           )
           .join("")}</select>`;
+      } else if (domain === "switch") {
+        field = `<input type="checkbox" ${state.state === "on" ? "checked" : ""} ${common}>`;
       } else if (domain === "number") {
-        const { min, max, step, unit_of_measurement: unit } = state.attributes;
+        const { min, max, unit_of_measurement: unit } = state.attributes;
         // Any step, because rounding errors would make valid numbers invalid.
-        field = `<input type="number" inputmode="decimal" step="any" min="${esc(min)}" max="${esc(max)}" data-step="${esc(step)}" value="${esc(state.state)}" ${common}>${esc(unit)}`;
+        field = `<input type="number" inputmode="decimal" step="any" min="${esc(min)}" max="${esc(max)}" value="${esc(state.state)}" ${common}>${esc(unit)}`;
       } else {
         field = `<input type="time" value="${esc(state.state.slice(0, 5))}" ${common}>`;
       }
-      return `<label class="row"><span>${esc(t[key])}</span><span class="field">${field}</span></label>`;
+      return `<label class="row"><span>${esc(name)}</span><span class="field">${field}</span></label>`;
     });
-    const mode = this._state(well.mode);
-    const today = known(this._state(well.water_today));
+    if (!rows.length) return "";
+    const mode = this._state(well?.mode);
+    const today = known(this._state(well?.water_today));
     return `<details><summary>${esc(t.settings)}<span>${esc(
       mode ? this._format(mode) : "",
     )}</span></summary><div>${rows.join("")}${
