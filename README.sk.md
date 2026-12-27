@@ -68,6 +68,7 @@ Má dve možnosti: `title` je nadpis a `device` ID zariadenia závlahy, ak ich m
 - Dve slabé zóny môžu pokojne ísť naraz. Ak zóny potrebujú viac vody, než čerpadlo dá, karta upozorní, ale uložiť to dovolí. Potrebuje na to prietok zón, ktorý sa integrácia naučí, a prietok čerpadla, ktorý zadáte v nastaveniach.
 - Legenda ukazuje, ktorá farba patrí ktorej zóne. Názvy otvorených zón sú zvýraznené.
 - Ak sa dnešný program zastavil alebo nespustil, karta hore napíše prečo.
+- Ak zásoba vody možno nevystačí na najbližší program, karta upozorní. Program sa aj tak spustí a zastaví sa, až keď sa voda minie.
 - Minulé dni ukazujú litre alebo dôvod, prečo sa nepolievalo.
 - Plán vykonáva integrácia, takže karta nemusí byť otvorená.
 

@@ -116,7 +116,8 @@ const TEXTS = {
       orderHint: "The first number is the order. Zones with the same number run together. The second one is minutes.",
       total: (minutes, end) => `${minutes} min in total, until ${end}`,
       about: (litres) => `about ${litres} L`,
-      more: "This is more than is stored now.",
+      mayNotLast: (need, stored) =>
+        `The water may not last: about ${need} L are needed, ${stored} L are stored.`,
       over: (names, flow, limit) =>
         `${names} together need ${flow} L/min, but the pump delivers about ${limit}. The pressure drops and the sprinklers may not reach far enough.`,
       together: (names) =>
@@ -139,9 +140,9 @@ const TEXTS = {
       stop_rain: "Stop when it starts to rain",
       skip_wet: "Do not start while the soil is wet",
       skip_forecast: "Do not start before heavy rain",
-      check_water: "Do not start without enough water",
+      check_water: "Do not water when the source is empty",
       rest: "The rest of the program is left out.",
-      waterHint: "It also stops when the water runs out.",
+      waterHint: "Little water only gives a warning. A running program stops when the water runs out.",
       within: "within",
       hours: "hours, at least",
       expected: (rain, hours) => `Forecast: ${rain} mm within ${hours} hours`,
@@ -158,7 +159,7 @@ const TEXTS = {
         rain: "it rains",
         wet: "the soil is wet",
         forecast: "heavy rain is forecast",
-        water: "not enough water",
+        water: "there is no water",
         missed: "Home Assistant was not running",
         interrupted: "Home Assistant or the integration was restarted",
       },
@@ -285,7 +286,8 @@ const TEXTS = {
       orderHint: "Prvé číslo je poradie. Zóny s rovnakým číslom idú naraz. Druhé číslo sú minúty.",
       total: (minutes, end) => `Spolu ${minutes} min, do ${end}`,
       about: (litres) => `asi ${litres} L`,
-      more: "To je viac, než je teraz v zásobe.",
+      mayNotLast: (need, stored) =>
+        `Zásoba nemusí stačiť: treba asi ${need} L, v nádrži je ${stored} L.`,
       over: (names, flow, limit) =>
         `${names} potrebujú spolu ${flow} L/min, čerpadlo dá asi ${limit}. Tlak klesne a závlaha nemusí dočiahnuť.`,
       together: (names) =>
@@ -309,9 +311,9 @@ const TEXTS = {
       stop_rain: "Zastaviť, keď začne pršať",
       skip_wet: "Nespustiť, keď je pôda vlhká",
       skip_forecast: "Nespustiť pred silným dažďom",
-      check_water: "Nespustiť, keď nestačí voda",
+      check_water: "Nepolievať, keď je nádrž alebo studňa prázdna",
       rest: "Zvyšok programu sa vynechá.",
-      waterHint: "Zastaví aj bežiace polievanie, keď sa voda minie.",
+      waterHint: "Pri malej zásobe karta len upozorní. Keď sa voda minie, bežiace polievanie sa zastaví.",
       within: "do",
       hours: "hodín, aspoň",
       expected: (rain, hours) => `Predpoveď: ${rain} mm do ${hours} hodín`,
@@ -328,7 +330,7 @@ const TEXTS = {
         rain: "prší",
         wet: "pôda je vlhká",
         forecast: "čaká sa silný dážď",
-        water: "nestačí voda",
+        water: "nie je voda",
         missed: "Home Assistant nebežal",
         interrupted: "Home Assistant alebo integrácia sa reštartovali",
       },
@@ -598,6 +600,7 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .now b { display: block; font-weight: 500; }
 .now small { display: block; font-size: 13px; color: var(--secondary-text-color); }
 .now .bad { color: var(--error-color, #db4437); }
+.now .caution { color: #d98200; }
 .actions { display: flex; gap: 8px; margin-top: 10px; }
 .button { font: inherit; flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; cursor: pointer; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 10px; }
 .button:disabled { opacity: .4; cursor: default; }
@@ -1978,13 +1981,17 @@ class GardenIrrigationCard extends BaseCard {
       const day = [t.todayAt, t.tomorrow][days] || this._dayName(date, "long");
       const litres = programLitres(program, this._flows);
       const reason = days < 2 && info.blocked;
+      // The well can refill the reservoir until a later day.
+      const shortage = days < 2 && reason !== "water" ? this._shortage(litres, info, t) : "";
       const needs = [
         t.needs(programLength(program), litres && this._number(litres, 0)),
         info.stored === null ? "" : t.stored(this._number(info.stored, 0)),
       ];
       parts.push(
         `<b>${esc(t.next(day, info.next_start.slice(11, 16), program.name))}</b>`,
-        `<small>${esc(needs.filter(Boolean).join(", "))}</small>`,
+        `<small class="${shortage ? "caution" : ""}">${esc(
+          shortage || needs.filter(Boolean).join(", "),
+        )}</small>`,
         reason
           ? `<small class="bad">${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
           : "",
@@ -1997,6 +2004,11 @@ class GardenIrrigationCard extends BaseCard {
     return `<div class="now">${parts.join("")}${
       buttons ? `<div class="actions">${buttons}</div>` : ""
     }</div>`;
+  }
+
+  _shortage(litres, info, t) {
+    if (!litres || info.stored === null || litres <= info.stored) return "";
+    return t.mayNotLast(this._number(litres, 0), this._number(info.stored, 0));
   }
 
   _dayName(date, style) {
@@ -2139,7 +2151,7 @@ class GardenIrrigationCard extends BaseCard {
     const missing = !draft.days.length ? t.needDays : !used.length ? t.needZones : "";
     const total = [t.total(minutes, toTime(toMinutes(draft.start) + minutes))];
     if (litres) total.push(t.about(this._number(litres, 0)));
-    const tooMuch = litres && info.stored !== null && litres > info.stored ? ` ${t.more}` : "";
+    const shortage = this._shortage(litres, info, t);
     const date = dates[this._day];
     const isChanged = this._isChanged();
     const isSkipped = info.skipped.includes(`${draft.id}|${date}`);
@@ -2163,7 +2175,7 @@ class GardenIrrigationCard extends BaseCard {
         ),
       )
       .join("")}</div><p class="note">${esc(t.orderHint)}</p>${rows.join("")}<p class="note">${esc(
-      missing || `${total.join(", ")}.${tooMuch}`,
+      missing || `${total.join(", ")}.${shortage && ` ${shortage}`}`,
     )}</p>${warnings
       .filter(Boolean)
       .map((text) => `<p class="warning">${esc(text)}</p>`)
