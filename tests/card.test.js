@@ -3,14 +3,21 @@ import test from "node:test";
 
 import {
   consumerState,
+  daySlot,
   discover,
   entityName,
   esc,
+  findOverlaps,
   layoutWell,
+  localNow,
   num,
+  programLength,
+  programLitres,
+  programSteps,
   settingsLevel,
   shortNames,
   tapRuns,
+  weekDates,
 } from "../garden-well-card.js";
 
 const entity = (entity_id, translation_key, device_id, platform = "well_management") => ({
@@ -160,4 +167,75 @@ test("a known depth is drawn to scale from the ground", () => {
   const y = layoutWell({ level: 11.5, start: 6.76, stop: 4.5, max: 7.26, depth: 11.5 });
   assert.equal(y.level, 104);
   assert.ok(Math.abs((246 - y.stop) / 142 - 4.5 / 11.5) < 1e-9);
+});
+
+const program = (id, start, days, ...zones) => ({
+  id,
+  name: id,
+  start,
+  days,
+  zones: zones.map(([entity_id, minutes, order]) => ({ entity_id, minutes, order })),
+});
+const flows = { a: 9, b: 6, c: 22, d: 24 };
+
+test("zones with the same order run together", () => {
+  const lawns = program("p", "05:00", [2], ["c", 20, 3], ["a", 10, 1], ["b", 5, 1], ["d", 0, 2]);
+  assert.deepEqual(
+    programSteps(lawns).map((step) => step.map((zone) => zone.entity_id)),
+    [["a", "b"], ["c"]],
+  );
+  assert.equal(programLength(lawns), 30);
+  assert.equal(programLitres(lawns, flows), 90 + 30 + 440);
+  assert.equal(programLitres(lawns, { a: 9 }), null);
+});
+
+test("only zones that need too much water together are a problem", () => {
+  const check = (first, others = [], known = flows, capacity = 30) =>
+    findOverlaps(first, others, known, capacity).map(({ over, unknown, flow }) =>
+      over ? `over ${flow}` : unknown ? "unknown" : "fine",
+    );
+  const small = program("p", "05:00", [2], ["a", 10, 1], ["b", 5, 1]);
+  const strong = program("p", "05:00", [2], ["c", 10, 1], ["d", 5, 1]);
+  assert.deepEqual(check(small), ["fine"]);
+  assert.deepEqual(check(strong), ["over 46"]);
+  assert.deepEqual(check(small, [], { a: 9 }), ["unknown"]);
+  assert.deepEqual(check(small, [], flows, 0), ["unknown"]);
+  assert.deepEqual(check(program("p", "05:00", [2], ["c", 10, 1], ["d", 5, 2])), []);
+
+  const one = program("p", "05:00", [2], ["c", 30, 1]);
+  assert.deepEqual(check(one, [program("q", "05:20", [2, 3], ["d", 5, 1])]), ["over 46"]);
+  assert.deepEqual(check(one, [program("q", "05:20", [2], ["a", 5, 1])]), ["over 31"]);
+  assert.deepEqual(check(one, [program("q", "05:20", [2], ["b", 5, 1])]), ["fine"]);
+  assert.deepEqual(check(one, [program("q", "05:30", [2], ["d", 5, 1])]), []);
+  assert.deepEqual(check(one, [program("q", "05:20", [3], ["d", 5, 1])]), []);
+  // Sunday night reaches into Monday, and the same valve does not count twice.
+  const night = program("p", "23:50", [6], ["c", 30, 1]);
+  assert.deepEqual(check(night, [program("q", "00:10", [0], ["d", 5, 1])]), ["over 46"]);
+  assert.deepEqual(check(night, [program("q", "00:10", [0], ["c", 5, 1])]), ["fine"]);
+});
+
+test("days follow the time zone of the system", () => {
+  const now = localNow(new Date("2026-07-01T22:30:00Z"), "Europe/Bratislava");
+  assert.deepEqual(now, { date: "2026-07-02", time: "00:30", weekday: 3 });
+  const week = weekDates(now);
+  assert.deepEqual([week[0], week[6]], ["2026-06-29", "2026-07-05"]);
+});
+
+test("a day shows the plan ahead and what has happened", () => {
+  const lawns = program("p", "05:00", [2, 4], ["a", 10, 1]);
+  const now = { date: "2026-07-01", time: "06:00", weekday: 2 };
+  const item = { program: "p", started: "2026-07-01T05:00:00+02:00", ran: false, result: "rain" };
+  const kind = (day, info = {}, at = now) =>
+    daySlot(lawns, day, `2026-07-0${day - 1}`, at, {
+      ...{ skipped: [], history: [], runs: [] },
+      ...info,
+    })?.kind;
+  assert.equal(kind(4), "planned");
+  assert.equal(kind(4, { skipped: ["p|2026-07-03"] }), "skipped");
+  assert.equal(kind(3), undefined);
+  assert.equal(kind(2), "past");
+  assert.equal(kind(2, { history: [item] }), "not");
+  assert.equal(kind(2, { history: [item, { ...item, ran: true }] }), "ran");
+  assert.equal(kind(2, { runs: [{ program: "p" }] }), "running");
+  assert.equal(kind(2, {}, { ...now, time: "04:59" }), "planned");
 });

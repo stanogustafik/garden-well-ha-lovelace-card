@@ -48,6 +48,27 @@ consumers:
 
 A good setup is this card with `basic` settings on the everyday dashboard, and a second one with `all` on a separate dashboard. Hiding settings is not a security lock: users can still change the entities elsewhere in Home Assistant.
 
+## Irrigation card
+
+The same download contains a second card, **Garden Irrigation Card**. It shows and changes the weekly irrigation plan of the integration.
+
+![Irrigation card with a weekly plan](docs/irrigation.png)
+
+1. In the integration, choose **Reconfigure**, add your sprinklers and valves, and turn on **Irrigation**.
+2. Add the card **Garden Irrigation Card** to a dashboard.
+
+```yaml
+type: custom:garden-irrigation-card
+```
+
+It has two options: `title`, and `device` with the ID of an irrigation device if you have more than one.
+
+- Tap a field of the week to change the program or to skip that day. A plus adds the day to the program. Nothing changes until you save.
+- Each zone has an order and minutes. Zones with the same number in the order run together.
+- Two weak zones may well run together. If zones need more water than the pump delivers, the card warns you but lets you save. It needs the flow of the zones, which the integration learns, and the flow of the pump, which you enter in the settings.
+- Past days show the litres, or why the program did not run.
+- The integration carries out the plan, so the card does not have to be open.
+
 ## Good to know
 
 - Pipes move only while water flows. A pump that is switched on but idle is shown as "on, idle".

@@ -1,9 +1,9 @@
 /**
- * Garden Well Card: shows and tunes the Well Management integration.
+ * Garden Well Card and Garden Irrigation Card: show and tune the Well Management integration.
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const DOMAIN = "well_management";
 
 const TEXTS = {
@@ -81,6 +81,96 @@ const TEXTS = {
       basic: "Basic: pumping mode and broken sensors",
       all: "All, including levels and control",
     },
+    irrigation: {
+      title: "Irrigation",
+      none: "Irrigation is not set up. In the Well Management integration choose Reconfigure, add sprinklers and valves, and turn on Irrigation.",
+      noPlan: "Nothing is planned yet",
+      isOff: "Watering by the plan is turned off",
+      turnOn: "Turn on",
+      today: "Today",
+      tomorrow: "tomorrow",
+      todayAt: "today",
+      next: (day, time, name) => `Next ${day} at ${time}: ${name}`,
+      needs: (minutes, litres) => `${minutes} min${litres ? `, about ${litres} L` : ""}`,
+      stored: (litres) => `${litres} L stored`,
+      wouldNot: (reason) => `It would not start now: ${reason}`,
+      watering: (names) => `Watering: ${names}`,
+      left: (minutes) => `${minutes} min left`,
+      then: (names) => `then ${names}`,
+      ends: (time) => `ends at ${time}`,
+      stop: "Stop",
+      nextZone: "Next zone",
+      start: "Start now",
+      skipNext: "Skip the next one",
+      week: (litres) => `About ${litres} L a week.`,
+      hint: "Tap a field to change it.",
+      mark: "! means that zones together need too much water.",
+      add: "Add a program",
+      newName: "New program",
+      name: "Name",
+      startsAt: "Start",
+      order: "Order",
+      minutes: "Minutes",
+      orderHint: "The first number is the order. Zones with the same number run together. The second one is minutes.",
+      total: (minutes, end) => `${minutes} min in total, until ${end}`,
+      about: (litres) => `about ${litres} L`,
+      more: "This is more than is stored now.",
+      over: (names, flow, limit) =>
+        `${names} together need ${flow} L/min, but the pump delivers about ${limit}. The pressure drops and the sprinklers may not reach far enough.`,
+      together: (names) =>
+        `${names} run together. Enter their flow and the flow of the pump in the settings, and the card tells whether the pressure is enough.`,
+      overlapOver: (name, flow, limit) =>
+        `Overlaps with ${name}: together up to ${flow} L/min, but the pump delivers about ${limit}. Move the start.`,
+      overlap: (name) => `Overlaps with ${name}, so more zones run at once.`,
+      skipDay: (day) => `Skip only ${day}`,
+      unskipDay: (day) => `Do not skip ${day}`,
+      delete: "Delete",
+      confirmDelete: (name) => `Delete the program ${name}?`,
+      cancel: "Close",
+      discard: "Discard the changes that are not saved?",
+      save: "Save",
+      needDays: "Choose at least one day.",
+      needZones: "Give at least one zone some minutes.",
+      conditions: "When not to water",
+      count: (on, all) => `${on} of ${all}`,
+      skip_rain: "Do not start while it rains",
+      stop_rain: "Stop when it starts to rain",
+      skip_wet: "Do not start while the soil is wet",
+      skip_forecast: "Do not start before heavy rain",
+      check_water: "Do not start without enough water",
+      rest: "The rest of the program is left out.",
+      waterHint: "It also stops when the water runs out.",
+      within: "within",
+      hours: "hours, at least",
+      expected: (rain, hours) => `Forecast: ${rain} mm within ${hours} hours`,
+      noForecast: "The amount of rain is not available, so this prevents nothing.",
+      moreSensors: "Choose a rain sensor, a soil sensor and a forecast in the integration to get more conditions.",
+      settings: "Settings",
+      enabled: "Water by the plan",
+      capacity: "Flow the pump can deliver",
+      flows: "Flow of the zones in L/min. The card learns it when a zone runs alone. A number you enter takes precedence.",
+      learned: "learned",
+      failed: "The change was not saved.",
+      form: { title: "Title", device: "Irrigation" },
+      reasons: {
+        rain: "it rains",
+        wet: "the soil is wet",
+        forecast: "heavy rain is forecast",
+        water: "not enough water",
+      },
+      results: {
+        done: "done",
+        rain: "rain",
+        wet: "wet",
+        forecast: "forecast",
+        water: "no water",
+        skipped: "skipped",
+        missed: "missed",
+        interrupted: "stopped",
+        manual: "stopped",
+        running: "running",
+      },
+    },
   },
   sk: {
     title: "Záhrada",
@@ -155,6 +245,97 @@ const TEXTS = {
       none: "Žiadne",
       basic: "Základné: režim čerpania a chybné snímače",
       all: "Všetky vrátane hladín a riadenia",
+    },
+    irrigation: {
+      title: "Polievanie",
+      none: "Závlaha nie je nastavená. V integrácii Well Management zvoľte zmenu konfigurácie, pridajte zavlažovače a ventily a zapnite Závlahu.",
+      noPlan: "Zatiaľ nie je nič naplánované",
+      isOff: "Polievanie podľa plánu je vypnuté",
+      turnOn: "Zapnúť",
+      today: "Dnes",
+      tomorrow: "zajtra",
+      todayAt: "dnes",
+      next: (day, time, name) => `Najbližšie ${day} o ${time}: ${name}`,
+      needs: (minutes, litres) => `${minutes} min${litres ? `, asi ${litres} L` : ""}`,
+      stored: (litres) => `v nádrži je ${litres} L`,
+      wouldNot: (reason) => `Teraz by sa nespustilo: ${reason}`,
+      watering: (names) => `Polieva sa: ${names}`,
+      left: (minutes) => `ešte ${minutes} min`,
+      then: (names) => `potom ${names}`,
+      ends: (time) => `koniec o ${time}`,
+      stop: "Zastaviť",
+      nextZone: "Ďalšia zóna",
+      start: "Spustiť teraz",
+      skipNext: "Vynechať najbližšie",
+      week: (litres) => `Za týždeň asi ${litres} L.`,
+      hint: "Ťuknutím na políčko program upravíte.",
+      mark: "! znamená, že zóny spolu berú priveľa vody.",
+      add: "Pridať program",
+      newName: "Nový program",
+      name: "Názov",
+      startsAt: "Začiatok",
+      order: "Poradie",
+      minutes: "Minúty",
+      orderHint: "Prvé číslo je poradie. Zóny s rovnakým číslom idú naraz. Druhé číslo sú minúty.",
+      total: (minutes, end) => `Spolu ${minutes} min, do ${end}`,
+      about: (litres) => `asi ${litres} L`,
+      more: "To je viac, než je teraz v zásobe.",
+      over: (names, flow, limit) =>
+        `${names} potrebujú spolu ${flow} L/min, čerpadlo dá asi ${limit}. Tlak klesne a závlaha nemusí dočiahnuť.`,
+      together: (names) =>
+        `${names} pôjdu naraz. V nastaveniach zadajte ich prietok a prietok čerpadla, aby karta vedela povedať, či bude stačiť tlak.`,
+      overlapOver: (name, flow, limit) =>
+        `Prekrýva sa s programom ${name}: spolu až ${flow} L/min, čerpadlo dá asi ${limit}. Posuňte začiatok.`,
+      overlap: (name) => `Prekrýva sa s programom ${name}, takže pôjde viac zón naraz.`,
+      skipDay: (day) => `Vynechať len ${day}`,
+      unskipDay: (day) => `Nevynechať ${day}`,
+      delete: "Odstrániť",
+      confirmDelete: (name) => `Odstrániť program ${name}?`,
+      cancel: "Zavrieť",
+      discard: "Zahodiť neuložené zmeny?",
+      accusative: ["pondelok", "utorok", "stredu", "štvrtok", "piatok", "sobotu", "nedeľu"],
+      save: "Uložiť",
+      needDays: "Vyberte aspoň jeden deň.",
+      needZones: "Zadajte minúty aspoň jednej zóne.",
+      conditions: "Kedy nepolievať",
+      count: (on, all) => `${on} z ${all}`,
+      skip_rain: "Nespustiť, keď prší",
+      stop_rain: "Zastaviť, keď začne pršať",
+      skip_wet: "Nespustiť, keď je pôda vlhká",
+      skip_forecast: "Nespustiť pred silným dažďom",
+      check_water: "Nespustiť, keď nestačí voda",
+      rest: "Zvyšok programu sa vynechá.",
+      waterHint: "Zastaví aj bežiace polievanie, keď sa voda minie.",
+      within: "do",
+      hours: "hodín, aspoň",
+      expected: (rain, hours) => `Predpoveď: ${rain} mm do ${hours} hodín`,
+      noForecast: "Množstvo zrážok nie je dostupné, preto to ničomu nebráni.",
+      moreSensors: "Ďalšie podmienky pribudnú, keď v integrácii vyberiete snímač dažďa, vlhkosti pôdy a predpoveď.",
+      settings: "Nastavenia",
+      enabled: "Polievať podľa plánu",
+      capacity: "Prietok, ktorý čerpadlo zvládne",
+      flows: "Prietok zón v L/min. Naučí sa sám, keď zóna beží samostatne. Zadané číslo má prednosť.",
+      learned: "naučené",
+      failed: "Zmena sa neuložila.",
+      form: { title: "Nadpis", device: "Závlaha" },
+      reasons: {
+        rain: "prší",
+        wet: "pôda je vlhká",
+        forecast: "čaká sa silný dážď",
+        water: "nestačí voda",
+      },
+      results: {
+        done: "hotovo",
+        rain: "prší",
+        wet: "vlhko",
+        forecast: "dážď",
+        water: "bez vody",
+        skipped: "vynech.",
+        missed: "zmeškané",
+        interrupted: "preruš.",
+        manual: "zastav.",
+        running: "polieva",
+      },
     },
   },
 };
@@ -405,8 +586,180 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .ring { stroke: #8d847b; stroke-width: 1; opacity: .5; }
 .house { fill: #6e6259; }
 .roof { fill: #99503f; }
+.now { padding: 8px 16px 12px; line-height: 1.4; }
+.now b { display: block; font-weight: 500; }
+.now small { display: block; font-size: 13px; color: var(--secondary-text-color); }
+.now .bad { color: var(--error-color, #db4437); }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+.button { font: inherit; flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; cursor: pointer; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 10px; }
+.button:disabled { opacity: .4; cursor: default; }
+.button.main, .button[aria-pressed=true] { color: var(--text-primary-color, #fff); background: var(--primary-color); border-color: var(--primary-color); }
+.button.danger { color: #fff; background: #b3261e; border-color: #b3261e; }
+.button.warn { color: var(--error-color, #db4437); }
+.progress { display: flex; gap: 2px; height: 8px; margin-top: 8px; overflow: hidden; border-radius: 4px; }
+.zones, .zones span { display: flex; gap: 1px; min-width: 0; }
+.zones span { flex-direction: column; }
+.zones i { flex: 1; }
+.zones .ahead { opacity: .35; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 10px 8px 0; border-top: 1px solid var(--divider-color); }
+.day { padding: 4px 2px; border-radius: 8px; }
+.day.today { background: color-mix(in srgb, var(--primary-color) 16%, transparent); }
+.day h3 { margin: 0 0 6px; text-align: center; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
+.day.today h3 { color: var(--primary-text-color); }
+.slot { position: relative; box-sizing: border-box; display: block; width: 100%; height: 66px; margin: 0 0 4px; padding: 5px 1px 8px; overflow: hidden; cursor: pointer; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 7px; }
+.slot b { display: block; font-weight: 500; }
+.slot small { display: block; font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; }
+.slot .zones { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; }
+.slot em { position: absolute; top: 0; right: 4px; font-style: normal; font-weight: 700; color: #e08600; }
+.slot.past { opacity: .6; }
+.slot.empty-slot { padding: 0; font-size: 18px; color: var(--secondary-text-color); background: none; border-style: dashed; }
+.slot.not { border-style: dashed; }
+.slot.not b { text-decoration: line-through; }
+.slot.not small { color: var(--error-color, #db4437); }
+.slot.not .zones { opacity: .3; }
+.slot.running, .slot.chosen { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+.week-box { container-type: inline-size; }
+@container (max-width: 350px) { .week { gap: 2px; padding-inline: 4px; } .day { padding: 4px 0; } .day h3, .slot { font-size: 12px; } .slot { padding-inline: 0; } .slot small { font-size: 10px; } }
+.note { margin: 0; padding: 6px 16px 12px; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+.wide { display: block; width: calc(100% - 32px); margin: 0 16px 14px; }
+.editor { padding: 14px 16px; border-top: 1px solid var(--divider-color); }
+.editor .note { padding: 8px 0; }
+.editor .wide { width: 100%; margin: 0 0 8px; }
+.fields { display: flex; gap: 8px; }
+.fields input[type=text] { flex: 1; min-width: 0; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.days .button { padding: 0; }
+.zone { display: flex; align-items: center; gap: 6px; min-height: 52px; }
+.zone > span { flex: 1; min-width: 0; padding-left: 20px; position: relative; overflow-wrap: anywhere; line-height: 1.25; }
+.zone > span i { position: absolute; left: 0; top: 3px; width: 12px; height: 12px; border-radius: 3px; }
+.zone.unused > span { opacity: .55; }
+.zone small { display: block; font-size: 12px; color: var(--secondary-text-color); }
+.zone select { width: 52px; padding: 8px 4px; }
+.zone input[type=number] { width: 52px; padding: 8px 2px; text-align: center; appearance: textfield; }
+.zone .button { flex: none; width: 40px; padding: 0; font-size: 20px; }
+.warning { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 1.4; background: color-mix(in srgb, #ffa53d 22%, transparent); }
+.condition { display: flex; gap: 12px; padding: 10px 0; }
+.condition > input { flex: none; margin: 0; }
+.condition label { display: block; }
+.condition small { display: block; font-size: 13px; color: var(--secondary-text-color); }
+.condition .limits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
+.condition .limits input { width: 68px; }
 .error { padding: 0 0 12px; color: var(--error-color, #db4437); }
 `;
+
+/** What both cards share: drawing only when something changed, and calling actions. */
+class BaseCard extends (globalThis.HTMLElement ?? class {}) {
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  /** Add more listeners to the card. */
+  _listen() {}
+
+  connectedCallback() {
+    if (this.shadowRoot) {
+      this._refresh();
+      return;
+    }
+    this.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = STYLE;
+    this._card = document.createElement("ha-card");
+    this.shadowRoot.append(style, this._card);
+    this._card.addEventListener("click", (event) => this._onClick(event));
+    this._card.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      if (!event.target.matches?.("svg [data-more]")) return;
+      event.preventDefault();
+      this._onClick(event);
+    });
+    this._card.addEventListener("change", (event) => this._onChange(event));
+    this._listen();
+    this._render();
+  }
+
+  disconnectedCallback() {
+    clearTimeout(this._recheck);
+  }
+
+  _refresh() {
+    this._seen = undefined;
+    this._render();
+  }
+
+  _showMore(entityId) {
+    this.dispatchEvent(
+      new CustomEvent("hass-more-info", {
+        detail: { entityId },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  async _call(domain, service, entityId, data, onError) {
+    this._error = false;
+    try {
+      await this._hass.callService(domain, service, entityId ? { entity_id: entityId, ...data } : data);
+    } catch (err) {
+      // Home Assistant shows the reason itself.
+      this._error = true;
+      onError?.();
+    }
+    this._refresh();
+    return !this._error;
+  }
+
+  /** Return the entities that the card depends on. */
+  _watched() {
+    throw new Error("not implemented");
+  }
+
+  /** Return the content of the card. */
+  _content() {
+    throw new Error("not implemented");
+  }
+
+  _render() {
+    const hass = this._hass;
+    if (!hass || !this._config || !this._card) return;
+    this._t = texts(hass.locale?.language || hass.language);
+    const watched = this._watched().map((id) => hass.states[id]);
+    const seen = [hass.entities, hass.devices, hass.locale, hass.formatEntityState, ...watched];
+    if (
+      this._seen?.length === seen.length &&
+      seen.every((item, index) => item === this._seen[index])
+    ) {
+      return;
+    }
+    this._seen = seen;
+    clearTimeout(this._recheck);
+    const next = document.createElement("template");
+    next.innerHTML = this._content();
+    morphChildren(this._card, next.content);
+  }
+
+  _state(entityId) {
+    return entityId ? this._hass.states[entityId] : undefined;
+  }
+
+  _name(entityId) {
+    return this._state(entityId)?.attributes.friendly_name || entityId;
+  }
+
+  _format(state, value) {
+    return this._hass.formatEntityState?.(state, value) ?? value ?? state.state;
+  }
+
+  _number(value, digits) {
+    const language = this._hass.locale?.language || "en";
+    return new Intl.NumberFormat(language, {
+      minimumFractionDigits: digits === 2 ? 2 : 0,
+      maximumFractionDigits: digits,
+    }).format(value);
+  }
+}
 
 const WELL_SETTINGS = [
   "control",
@@ -423,7 +776,7 @@ const WELL_SETTINGS = [
 ];
 const IGNORE_SETTINGS = ["ignore_level", "ignore_low", "ignore_high"];
 
-class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
+class GardenWellCard extends BaseCard {
   static getConfigForm() {
     const labels = texts(document.documentElement.lang).form;
     return {
@@ -491,11 +844,6 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._render();
   }
 
-  set hass(hass) {
-    this._hass = hass;
-    this._render();
-  }
-
   getCardSize() {
     return 7;
   }
@@ -504,21 +852,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     return { columns: 12, min_columns: 6 };
   }
 
-  connectedCallback() {
-    if (this.shadowRoot) return;
-    this.attachShadow({ mode: "open" });
-    const style = document.createElement("style");
-    style.textContent = STYLE;
-    this._card = document.createElement("ha-card");
-    this.shadowRoot.append(style, this._card);
-    this._card.addEventListener("click", (event) => this._onClick(event));
-    this._card.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      if (!event.target.matches?.("svg [data-more]")) return;
-      event.preventDefault();
-      this._onClick(event);
-    });
-    this._card.addEventListener("change", (event) => this._onChange(event));
+  _listen() {
     this._card.addEventListener("pointerdown", (event) => this._onPress(event));
     for (const name of ["pointerup", "pointerleave", "pointercancel"]) {
       this._card.addEventListener(name, () => clearTimeout(this._hold));
@@ -526,12 +860,11 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._card.addEventListener("contextmenu", (event) => {
       if (event.target.closest("[data-consumer]")) event.preventDefault();
     });
-    this._render();
   }
 
   disconnectedCallback() {
+    super.disconnectedCallback();
     clearTimeout(this._hold);
-    clearTimeout(this._recheck);
   }
 
   // --- Events ---------------------------------------------------------------
@@ -586,21 +919,6 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._refresh();
   }
 
-  _refresh() {
-    this._seen = undefined;
-    this._render();
-  }
-
-  _showMore(entityId) {
-    this.dispatchEvent(
-      new CustomEvent("hass-more-info", {
-        detail: { entityId },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  }
-
   _onChange(event) {
     const field = event.target;
     const { set: entityId, key } = field.dataset;
@@ -634,45 +952,19 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._call(domain, service, entityId, data, restore);
   }
 
-  async _call(domain, service, entityId, data, onError) {
-    this._error = false;
-    try {
-      await this._hass.callService(domain, service, { entity_id: entityId, ...data });
-    } catch (err) {
-      // Home Assistant shows the reason itself.
-      this._error = true;
-      onError?.();
-    }
-    this._refresh();
-  }
-
   // --- Rendering ------------------------------------------------------------
 
-  _render() {
-    const hass = this._hass;
-    if (!hass || !this._config || !this._card) return;
-    this._t = texts(hass.locale?.language || hass.language);
-    const views = discover(hass, this._config.devices);
-    const watched = this._watched(views).map((id) => hass.states[id]);
-    const seen = [hass.entities, hass.devices, hass.locale, hass.formatEntityState, ...watched];
-    if (
-      this._seen?.length === seen.length &&
-      seen.every((item, index) => item === this._seen[index])
-    ) {
-      return;
-    }
-    this._seen = seen;
-    clearTimeout(this._recheck);
-    const next = document.createElement("template");
-    next.innerHTML = `${this._header()}${
+  _content() {
+    const views = discover(this._hass, this._config.devices);
+    return `${this._header()}${
       views.length
         ? views.map((view, index) => this._view(view, index === views.length - 1)).join("")
         : `<div class="empty">${esc(this._t.empty)}</div>`
     }`;
-    morphChildren(this._card, next.content);
   }
 
-  _watched(views) {
+  _watched() {
+    const views = discover(this._hass, this._config.devices);
     const ids = [...(this._config.sensors || []), ...(this._config.consumers || [])];
     for (const view of views) ids.push(...this._ownConsumers(view));
     for (const { well = {}, reservoir = {} } of views) {
@@ -688,26 +980,6 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
   _ownConsumers({ well, reservoir }) {
     const source = this._state(reservoir ? reservoir.reservoir_state : well?.status);
     return source?.attributes.consumers || [];
-  }
-
-  _state(entityId) {
-    return entityId ? this._hass.states[entityId] : undefined;
-  }
-
-  _name(entityId) {
-    return this._state(entityId)?.attributes.friendly_name || entityId;
-  }
-
-  _format(state, value) {
-    return this._hass.formatEntityState?.(state, value) ?? value ?? state.state;
-  }
-
-  _number(value, digits) {
-    const language = this._hass.locale?.language || "en";
-    return new Intl.NumberFormat(language, {
-      minimumFractionDigits: digits === 2 ? 2 : 0,
-      maximumFractionDigits: digits,
-    }).format(value);
   }
 
   _header() {
@@ -1190,15 +1462,743 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
   }
 }
 
-if (globalThis.customElements && !customElements.get("garden-well-card")) {
-  customElements.define("garden-well-card", GardenWellCard);
-  window.customCards = window.customCards || [];
-  window.customCards.push({
-    type: "garden-well-card",
-    name: "Garden Well Card",
-    description: "Wells, reservoirs and pumps of the Well Management integration",
-    preview: true,
-    documentationURL: "https://github.com/stanogustafik/garden-well-ha-lovelace-card",
+// --- Irrigation -------------------------------------------------------------
+
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const DAY_MINUTES = 1440;
+const WEEK_MINUTES = 7 * DAY_MINUTES;
+const COLORS = [
+  ...["#4fa3e0", "#e0a13a", "#63b56b", "#b583d9", "#e07a6a", "#3fb8ae"],
+  ...["#c9b63c", "#8c9be8", "#d975a8", "#8fae4a", "#a9826a", "#8a97a3"],
+];
+const CONDITIONS = ["skip_rain", "stop_rain", "skip_wet", "skip_forecast", "check_water"];
+
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const toTime = (minutes) => {
+  const value = ((Math.round(minutes) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  return [Math.floor(value / 60), value % 60].map((part) => String(part).padStart(2, "0")).join(":");
+};
+
+/** Return the zones that run together, in the order of the steps. */
+export function programSteps(program) {
+  const steps = new Map();
+  for (const zone of program.zones) {
+    if (!(zone.minutes > 0)) continue;
+    if (!steps.has(zone.order)) steps.set(zone.order, []);
+    steps.get(zone.order).push(zone);
+  }
+  return [...steps.keys()].sort((a, b) => a - b).map((order) => steps.get(order));
+}
+
+const stepLength = (step) => Math.max(...step.map((zone) => zone.minutes));
+
+/** Return the minutes from the first zone to the last one. */
+export const programLength = (program) =>
+  programSteps(program).reduce((total, step) => total + stepLength(step), 0);
+
+/** Return the litres of a program, or null if the flow of a zone is not known. */
+export function programLitres(program, flows) {
+  const parts = program.zones
+    .filter((zone) => zone.minutes > 0)
+    .map((zone) => (flows[zone.entity_id] ? flows[zone.entity_id] * zone.minutes : null));
+  return parts.length && !parts.includes(null) ? parts.reduce((a, b) => a + b, 0) : null;
+}
+
+const flowOf = (zones, flows) =>
+  zones.every((id) => flows[id]) ? zones.reduce((total, id) => total + flows[id], 0) : null;
+
+function spans(program) {
+  let from = 0;
+  return programSteps(program).flatMap((step) => {
+    const items = step.map((zone) => ({ id: zone.entity_id, from, to: from + zone.minutes }));
+    from += stepLength(step);
+    return items;
   });
+}
+
+/** Find zones that run at the same time, within a program and with other programs. */
+export function findOverlaps(program, others, flows, capacity) {
+  const found = [];
+  const judge = (zones) => {
+    const flow = flowOf(zones, flows);
+    // Known flows alone can already be too much.
+    const least = zones.reduce((total, id) => total + (flows[id] || 0), 0);
+    if (capacity && least > capacity) return { over: true, flow: least };
+    return { over: false, unknown: flow === null || !capacity, flow: least };
+  };
+  for (const step of programSteps(program)) {
+    const zones = step.map((zone) => zone.entity_id);
+    if (zones.length > 1) found.push({ zones, ...judge(zones) });
+  }
+  const mine = spans(program);
+  for (const other of others) {
+    const theirs = spans(other);
+    let worst = null;
+    for (const day of program.days) {
+      for (const otherDay of other.days) {
+        const apart =
+          (otherDay - day) * DAY_MINUTES + toMinutes(other.start) - toMinutes(program.start);
+        const half = WEEK_MINUTES / 2;
+        const shift = ((((apart + half) % WEEK_MINUTES) + WEEK_MINUTES) % WEEK_MINUTES) - half;
+        const moved = theirs.map(({ id, from, to }) => ({ id, from: from + shift, to: to + shift }));
+        // The flow only grows when a zone opens, so these moments are enough.
+        for (const { from: at } of [...mine, ...moved]) {
+          const open = (items) => items.filter((z) => z.from <= at && at < z.to).map((z) => z.id);
+          const [a, b] = [open(mine), open(moved)];
+          if (!a.length || !b.length) continue;
+          const zones = [...new Set([...a, ...b])];
+          const result = { zones, other, ...judge(zones) };
+          if (!worst || result.flow > worst.flow) worst = result;
+        }
+      }
+    }
+    if (worst) found.push(worst);
+  }
+  return found;
+}
+
+/** Return the date, the time and the weekday (Monday is 0) somewhere in the world. */
+export function localNow(now, timeZone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      hourCycle: "h23",
+      ...{ year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" },
+    })
+      .formatToParts(now)
+      .map(({ type, value }) => [type, value]),
+  );
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  return {
+    date,
+    time: `${parts.hour}:${parts.minute}`,
+    weekday: (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7,
+  };
+}
+
+/** Return the seven dates of the week that a day belongs to. */
+export function weekDates({ date, weekday }) {
+  const start = new Date(`${date}T00:00:00Z`).getTime() - weekday * 86400000;
+  return DAYS.map((_, day) => new Date(start + day * 86400000).toISOString().slice(0, 10));
+}
+
+/** Tell what a program does on a day of the week, or null if nothing. */
+export function daySlot(program, day, date, now, { skipped, history, runs }) {
+  const items = history.filter(
+    (item) => item.program === program.id && item.started.slice(0, 10) === date,
+  );
+  const ahead = date > now.date || (date === now.date && program.start > now.time);
+  const planned = program.days.includes(day);
+  if (date === now.date && runs.some((run) => run.program === program.id)) {
+    return { kind: "running" };
+  }
+  if (ahead && planned) {
+    return { kind: skipped.includes(`${program.id}|${date}`) ? "skipped" : "planned" };
+  }
+  const last = items.findLast((item) => item.ran) || items.at(-1);
+  if (last) return { kind: last.ran ? "ran" : "not", item: last };
+  return planned ? { kind: "past" } : null;
+}
+
+class GardenIrrigationCard extends BaseCard {
+  static getConfigForm() {
+    const labels = texts(document.documentElement.lang).irrigation.form;
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "device", selector: { device: { filter: { integration: DOMAIN } } } },
+      ],
+      computeLabel: (schema) => labels[schema.name],
+    };
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    if (config.device !== undefined && typeof config.device !== "string") {
+      throw new Error('"device" must be the ID of one device');
+    }
+    this._config = config;
+    this._refresh();
+  }
+
+  getCardSize() {
+    return 7;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 9 };
+  }
+
+  // --- Data -----------------------------------------------------------------
+
+  /** Return the entities of the irrigation by their translation keys. */
+  _find() {
+    const parts = {};
+    for (const entity of Object.values(this._hass.entities || {})) {
+      if (entity.platform !== DOMAIN || !entity.device_id) continue;
+      if (this._config.device && entity.device_id !== this._config.device) continue;
+      parts[entity.device_id] ??= {};
+      parts[entity.device_id][entity.translation_key] = entity.entity_id;
+    }
+    return Object.values(parts).find((part) => part.irrigation);
+  }
+
+  _watched() {
+    this._ids = this._find();
+    if (!this._ids) return [];
+    const info = this._state(this._ids.irrigation)?.attributes || {};
+    return [
+      ...Object.values(this._ids),
+      ...(info.zones || []).map((zone) => zone.entity_id),
+      ...[info.rain_sensor, info.wet_sensor].filter(Boolean),
+    ];
+  }
+
+  get _info() {
+    return this._state(this._ids?.irrigation)?.attributes;
+  }
+
+  /** Return the saved programs, with the one that is being edited as it would be. */
+  _programs() {
+    const draft = this._draft;
+    const programs = this._info.programs.map((item) => (item.id === draft?.id ? draft : item));
+    if (draft && !draft.id) programs.push(draft);
+    return programs.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  }
+
+  _names(ids) {
+    return ids.map((id) => this._zoneNames[id] || id).join(", ");
+  }
+
+  _isOn(key) {
+    return this._state(this._ids[key])?.state === "on";
+  }
+
+  // --- Events ---------------------------------------------------------------
+
+  _act(service, data = {}) {
+    return this._call(DOMAIN, service, null, { config_entry: this._info.system_id, ...data });
+  }
+
+  _edit(program, day) {
+    this._error = false;
+    this._day = day;
+    this._draft = structuredClone(
+      program || {
+        name: this._t.irrigation.newName,
+        start: "05:00",
+        days: [day],
+        zones: [],
+      },
+    );
+    this._saved = program ? JSON.stringify(program) : null;
+  }
+
+  _zone(entityId) {
+    const { zones } = this._draft;
+    let zone = zones.find((item) => item.entity_id === entityId);
+    if (!zone) {
+      zone = { entity_id: entityId, minutes: 0, order: 1 };
+      zones.push(zone);
+    }
+    return zone;
+  }
+
+  _setMinutes(entityId, minutes) {
+    const zone = this._zone(entityId);
+    if (!zone.minutes) {
+      const used = this._draft.zones.filter((item) => item.minutes > 0);
+      zone.order = Math.max(0, ...used.map((item) => item.order)) + 1;
+    }
+    zone.minutes = Math.min(600, Math.max(0, minutes));
+  }
+
+  _onClick(event) {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const { act, program: id, day, zone, step } = button.dataset;
+    const info = this._info;
+    const program = info?.programs.find((item) => item.id === id);
+    const draft = this._draft;
+    const date = info && weekDates(this._clock())[this._day];
+    const actions = {
+      open: () => {
+        const isOpen = draft?.id === id && this._day === Number(day);
+        if (isOpen) this._draft = null;
+        else if (draft?.id === id) this._day = Number(day);
+        else if (this._mayLeave()) this._edit(program, Number(day));
+      },
+      add: () => {
+        if (draft?.id !== id) {
+          if (!this._mayLeave()) return;
+          this._edit(program, Number(day));
+        }
+        this._day = Number(day);
+        this._draft.days = [...this._draft.days, Number(day)].sort();
+      },
+      new: () => this._edit(null, this._clock().weekday),
+      close: () => {
+        if (this._mayLeave()) this._draft = null;
+      },
+      day: () => {
+        const chosen = Number(day);
+        draft.days = draft.days.includes(chosen)
+          ? draft.days.filter((item) => item !== chosen)
+          : [...draft.days, chosen].sort();
+      },
+      minutes: () => this._setMinutes(zone, this._zone(zone).minutes + Number(step)),
+      save: () => this._save(),
+      delete: () => {
+        if (!confirm(this._t.irrigation.confirmDelete(draft.name))) return;
+        this._act("delete_program", { program: draft.id }).then((done) => {
+          if (done) this._draft = null;
+          this._refresh();
+        });
+      },
+      skip: () => this._act("skip_program", { program: draft.id, date, skip: step === "1" }),
+      skipNext: () =>
+        this._act("skip_program", {
+          program: info.next_program,
+          date: info.next_start.slice(0, 10),
+          skip: true,
+        }),
+      run: () => this._act("run_program", { program: id }),
+      stop: () => this._act("stop_irrigation"),
+      nextZone: () => this._act("next_step"),
+      enable: () => this._call("switch", "turn_on", this._ids.enabled, {}),
+    };
+    actions[act]?.();
+    this._refresh();
+  }
+
+  _isChanged() {
+    return Boolean(this._draft) && JSON.stringify(this._draft) !== this._saved;
+  }
+
+  _mayLeave() {
+    return !this._isChanged() || confirm(this._t.irrigation.discard);
+  }
+
+  async _save() {
+    const { id, name, start, days, zones } = this._draft;
+    const known = new Set(this._info.zones.map((zone) => zone.entity_id));
+    const done = await this._act("save_program", {
+      ...(id ? { program: id } : {}),
+      name: name.trim() || this._t.irrigation.newName,
+      start,
+      days: days.map((day) => DAYS[day]),
+      // A zone that was removed from the integration would be refused.
+      zones: zones.filter((zone) => zone.minutes > 0 && known.has(zone.entity_id)),
+    });
+    if (done) this._draft = null;
+    this._refresh();
+  }
+
+  _onChange(event) {
+    const field = event.target;
+    const { field: name, zone, set: entityId } = field.dataset;
+    if (entityId) {
+      const domain = entityId.split(".")[0];
+      const old = this._state(entityId)?.state;
+      if (domain === "switch") {
+        this._call(domain, field.checked ? "turn_on" : "turn_off", entityId, {}, () => {
+          field.checked = old === "on";
+        });
+      } else if (field.value !== "" && field.checkValidity()) {
+        this._call(domain, "set_value", entityId, { value: Number(field.value) }, () => {
+          field.value = old;
+        });
+      } else {
+        field.reportValidity();
+        field.value = old;
+      }
+      return;
+    }
+    if (name === "flow") {
+      if (!field.checkValidity()) {
+        field.reportValidity();
+        return;
+      }
+      this._act("set_flow", { zone, ...(field.value ? { flow: Number(field.value) } : {}) });
+      return;
+    }
+    if (!this._draft) return;
+    if (name === "minutes") {
+      this._setMinutes(zone, Math.round(Number(field.value)) || 0);
+      field.value = this._zone(zone).minutes;
+    } else if (name === "order") this._zone(zone).order = Number(field.value);
+    else if (field.value) this._draft[name] = field.value;
+    else field.value = this._draft[name];
+    this._refresh();
+  }
+
+  // --- Rendering ------------------------------------------------------------
+
+  _clock() {
+    return localNow(new Date(), this._hass.config?.time_zone);
+  }
+
+  _content() {
+    const t = this._t.irrigation;
+    const title = `<header><h2>${esc(this._config.title || t.title)}</h2></header>`;
+    if (!this._ids) return `${title}<div class="empty">${esc(t.none)}</div>`;
+    const info = this._info;
+    if (!info?.programs) return `${title}<div class="empty">${esc(this._t.unavailable)}</div>`;
+    const ids = info.zones.map((zone) => zone.entity_id);
+    const names = shortNames(ids.map((id) => entityName(this._hass, id)));
+    this._zoneNames = Object.fromEntries(ids.map((id, index) => [id, names[index]]));
+    this._colors = Object.fromEntries(
+      ids.map((id, index) => [id, COLORS[index % COLORS.length]]),
+    );
+    this._flows = Object.fromEntries(info.zones.map((zone) => [zone.entity_id, zone.flow]));
+    this._capacity = num(this._state(this._ids.capacity)) || 0;
+    // The remaining time and the current day change without any new state.
+    this._recheck = setTimeout(() => this._refresh(), info.runs.length ? 10000 : 60000);
+    return `${title}${this._now(info, t)}${this._week(info, t)}${this._editor(info, t)}${
+      this._draft
+        ? ""
+        : `<button class="button wide" data-act="new">${esc(t.add)}</button>`
+    }${this._conditions(info, t)}${this._options(info, t)}`;
+  }
+
+  _button(act, label, kind = "", more = "") {
+    return `<button class="button ${kind}" data-act="${act}" ${more}>${esc(label)}</button>`;
+  }
+
+  _strip(program, done = Infinity) {
+    return programSteps(program)
+      .map(
+        (step, index) =>
+          `<span class="${index < done ? "" : "ahead"}" style="flex:${stepLength(step)}">${step
+            .map((zone) => `<i style="background:${this._colors[zone.entity_id] || "#888"}"></i>`)
+            .join("")}</span>`,
+      )
+      .join("");
+  }
+
+  _now(info, t) {
+    const parts = info.runs.map((run) => {
+      const left = Math.max(0, Math.ceil((new Date(run.step_ends) - Date.now()) / 60000));
+      const next = run.steps[run.step + 1];
+      const program = {
+        zones: run.steps.flatMap((step, order) =>
+          Object.entries(step).map(([id, seconds]) => ({
+            entity_id: id,
+            minutes: seconds / 60,
+            order,
+          })),
+        ),
+      };
+      const details = [
+        t.left(left),
+        next ? t.then(this._names(Object.keys(next))) : "",
+        // Written by the integration in its own time zone.
+        t.ends(run.ends.slice(11, 16)),
+        run.litres ? `${this._number(run.litres, 0)} L` : "",
+      ];
+      return `<b>${esc(t.watering(this._names(run.open)))}</b><small>${esc(
+        details.filter(Boolean).join(" · "),
+      )}</small><div class="progress zones">${this._strip(program, run.step + 1)}</div>`;
+    });
+    let buttons = "";
+    if (info.runs.length) {
+      buttons = this._button("stop", t.stop, "danger") + this._button("nextZone", t.nextZone);
+    } else if (!this._isOn("enabled")) {
+      parts.push(`<b>${esc(t.isOff)}</b>`);
+      buttons = this._button("enable", t.turnOn, "main");
+    } else if (info.next_start) {
+      const program = info.programs.find((item) => item.id === info.next_program);
+      const today = this._clock();
+      const date = info.next_start.slice(0, 10);
+      const days = Math.round((new Date(date) - new Date(today.date)) / 86400000);
+      const day = [t.todayAt, t.tomorrow][days] || this._dayName(date, "long");
+      const litres = programLitres(program, this._flows);
+      const reason = days < 2 && info.blocked;
+      const needs = [
+        t.needs(programLength(program), litres && this._number(litres, 0)),
+        info.stored === null ? "" : t.stored(this._number(info.stored, 0)),
+      ];
+      parts.push(
+        `<b>${esc(t.next(day, info.next_start.slice(11, 16), program.name))}</b>`,
+        reason
+          ? `<small class="bad">${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
+          : `<small>${esc(needs.filter(Boolean).join(", "))}</small>`,
+      );
+      buttons =
+        this._button("run", t.start, "", `data-program="${esc(program.id)}"`) +
+        this._button("skipNext", t.skipNext);
+    } else parts.push(`<b>${esc(t.noPlan)}</b>`);
+    if (this._error) parts.push(`<small class="bad">${esc(t.failed)}</small>`);
+    return `<div class="now">${parts.join("")}${
+      buttons ? `<div class="actions">${buttons}</div>` : ""
+    }</div>`;
+  }
+
+  _dayName(date, style) {
+    const language = this._hass.locale?.language || "en";
+    return new Intl.DateTimeFormat(language, { weekday: style, timeZone: "UTC" }).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  }
+
+  _week(info, t) {
+    const now = this._clock();
+    const dates = weekDates(now);
+    const programs = this._programs();
+    const marked = new Set(
+      programs.filter((program) =>
+        findOverlaps(
+          program,
+          programs.filter((item) => item !== program),
+          this._flows,
+          this._capacity,
+        ).some((item) => item.over),
+      ),
+    );
+    const slot = (program, day) => {
+      const data = `data-program="${esc(program.id)}" data-day="${day}"`;
+      const label = `${program.name}, ${this._dayName(dates[day], "long")}`;
+      const found = daySlot(program, day, dates[day], now, info);
+      if (!found) {
+        return `<button class="slot empty-slot" data-act="add" ${data} aria-label="${esc(
+          `${t.add}: ${label}`,
+        )}">+</button>`;
+      }
+      const { kind, item } = found;
+      let text = `${programLength(program)} min`;
+      if (kind === "running" || kind === "skipped") text = t.results[kind];
+      else if (kind === "not") text = t.results[item.result];
+      else if (kind === "ran") {
+        const litres = item.litres ? `${this._number(item.litres, 0)} L` : "";
+        text = item.result === "done" ? litres || t.results.done : t.results[item.result];
+      }
+      const isChosen = this._draft && this._draft.id === program.id && this._day === day;
+      const classes = [
+        "slot",
+        kind === "running" ? "running" : "",
+        ["not", "skipped"].includes(kind) ? "not" : "",
+        ["past", "ran", "not"].includes(kind) ? "past" : "",
+        isChosen ? "chosen" : "",
+      ];
+      return `<button class="${classes.filter(Boolean).join(" ")}" data-act="open" ${data} aria-label="${esc(
+        `${label}, ${program.start}, ${text}`,
+      )}"><b>${esc(program.start)}</b><small>${esc(text)}</small><span class="zones" style="flex-direction:row">${this._strip(
+        program,
+      )}</span>${marked.has(program) && kind !== "ran" ? '<em aria-hidden="true">!</em>' : ""}</button>`;
+    };
+    if (!programs.length) return "";
+    const columns = dates.map(
+      (date, day) =>
+        `<div class="day ${date === now.date ? "today" : ""}"><h3>${esc(
+          date === now.date ? t.today : this._dayName(date, "short"),
+        )}</h3>${programs.map((program) => slot(program, day)).join("")}</div>`,
+    );
+    const litres = programs.map((item) => programLitres(item, this._flows));
+    const total = programs.reduce((sum, item, i) => sum + litres[i] * item.days.length, 0);
+    const notes = [
+      litres.includes(null) || !total ? "" : t.week(this._number(total, 0)),
+      t.hint,
+      marked.size ? t.mark : "",
+    ];
+    return `<div class="week-box"><div class="week">${columns.join("")}</div></div><p class="note">${esc(
+      notes.filter(Boolean).join(" "),
+    )}</p>`;
+  }
+
+  _editor(info, t) {
+    const draft = this._draft;
+    if (!draft) return "";
+    const now = this._clock();
+    const dates = weekDates(now);
+    const zones = info.zones.map(({ entity_id: id, flow }) => ({
+      id,
+      flow,
+      ...(draft.zones.find((zone) => zone.entity_id === id) || { minutes: 0, order: 1 }),
+    }));
+    const used = zones.filter((zone) => zone.minutes > 0);
+    const orders = Math.max(used.length, ...used.map((zone) => zone.order));
+    const rows = zones.map((zone) => {
+      const name = esc(this._zoneNames[zone.id]);
+      const data = `data-zone="${esc(zone.id)}"`;
+      const options = Array.from({ length: orders }, (_, index) => index + 1).map(
+        (order) =>
+          `<option value="${order}" ${order === zone.order ? "selected" : ""}>${order}.</option>`,
+      );
+      const isUsed = zone.minutes > 0;
+      return `<div class="zone ${isUsed ? "" : "unused"}"><span><i style="background:${
+        this._colors[zone.id]
+      }"></i>${name}${zone.flow ? `<small>${this._number(zone.flow, 1)} L/min</small>` : ""}</span>${
+        isUsed
+          ? `<select data-field="order" ${data} aria-label="${name}: ${esc(t.order)}">${options.join("")}</select>`
+          : ""
+      }<button class="button" data-act="minutes" data-step="-5" ${data} aria-label="${name}: −5">−</button><input type="number" inputmode="numeric" min="0" max="600" step="any" value="${
+        zone.minutes
+      }" data-field="minutes" ${data} aria-label="${name}: ${esc(t.minutes)}"><button class="button" data-act="minutes" data-step="5" ${data} aria-label="${name}: +5">+</button></div>`;
+    });
+    const minutes = programLength(draft);
+    const litres = programLitres(draft, this._flows);
+    const others = info.programs.filter((item) => item.id !== draft.id);
+    const warnings = findOverlaps(draft, others, this._flows, this._capacity).map((item) => {
+      const flow = this._number(item.flow, 0);
+      const limit = this._number(this._capacity, 0);
+      if (item.over) {
+        return item.other
+          ? t.overlapOver(item.other.name, flow, limit)
+          : t.over(this._names(item.zones), flow, limit);
+      }
+      if (item.other) return t.overlap(item.other.name);
+      return item.unknown ? t.together(this._names(item.zones)) : "";
+    });
+    const missing = !draft.days.length ? t.needDays : !used.length ? t.needZones : "";
+    const total = [t.total(minutes, toTime(toMinutes(draft.start) + minutes))];
+    if (litres) total.push(t.about(this._number(litres, 0)));
+    const tooMuch = litres && info.stored !== null && litres > info.stored ? ` ${t.more}` : "";
+    const date = dates[this._day];
+    const isChanged = this._isChanged();
+    const isSkipped = info.skipped.includes(`${draft.id}|${date}`);
+    const isAhead = date > now.date || (date === now.date && draft.start > now.time);
+    const long = date === now.date ? t.todayAt : t.accusative?.[this._day] || this._dayName(date, "long");
+    // Only what is already saved can be started or skipped.
+    const saved = draft.id && !isChanged;
+    return `<section class="editor"><div class="fields"><input type="text" maxlength="60" value="${esc(
+      draft.name,
+    )}" data-field="name" aria-label="${esc(t.name)}"><input type="time" value="${esc(
+      draft.start,
+    )}" data-field="start" aria-label="${esc(t.startsAt)}"></div><div class="days">${dates
+      .map((item, day) =>
+        this._button(
+          "day",
+          this._dayName(item, "short"),
+          "",
+          `data-day="${day}" aria-pressed="${draft.days.includes(day)}" aria-label="${esc(
+            this._dayName(item, "long"),
+          )}"`,
+        ),
+      )
+      .join("")}</div><p class="note">${esc(t.orderHint)}</p>${rows.join("")}<p class="note">${esc(
+      missing || `${total.join(", ")}.${tooMuch}`,
+    )}</p>${warnings
+      .filter(Boolean)
+      .map((text) => `<p class="warning">${esc(text)}</p>`)
+      .join("")}${
+      saved && isAhead && draft.days.includes(this._day)
+        ? this._button(
+            "skip",
+            isSkipped ? t.unskipDay(long) : t.skipDay(long),
+            "wide",
+            `data-step="${isSkipped ? 0 : 1}"`,
+          )
+        : ""
+    }${
+      saved && !missing
+        ? this._button("run", t.start, "wide", `data-program="${esc(draft.id)}"`)
+        : ""
+    }<div class="actions">${draft.id ? this._button("delete", t.delete, "warn") : ""}${this._button(
+      "close",
+      t.cancel,
+    )}${this._button("save", t.save, "main", isChanged && !missing ? "" : "disabled")}</div>${
+      this._error ? `<p class="note bad">${esc(t.failed)}</p>` : ""
+    }</section>`;
+  }
+
+  _input(key, label) {
+    const id = this._ids[key];
+    const state = this._state(id);
+    const { min, max } = state?.attributes || {};
+    return `<input type="number" inputmode="decimal" step="any" min="${esc(min)}" max="${esc(
+      max,
+    )}" value="${esc(state?.state)}" data-set="${esc(id)}" aria-label="${esc(label)}" ${
+      known(state) ? "" : "disabled"
+    }>`;
+  }
+
+  _conditions(info, t) {
+    const keys = CONDITIONS.filter((key) => this._ids[key]);
+    const sensor = (id) => {
+      const state = this._state(id);
+      return state ? `${this._name(id)}: ${this._format(state)}` : "";
+    };
+    const hours = this._state(this._ids.forecast_hours)?.state;
+    const hints = {
+      skip_rain: sensor(info.rain_sensor),
+      stop_rain: t.rest,
+      skip_wet: sensor(info.wet_sensor),
+      skip_forecast:
+        info.expected_rain === null
+          ? t.noForecast
+          : t.expected(this._number(info.expected_rain, 1), this._number(Number(hours), 0)),
+      check_water: t.waterHint,
+    };
+    const rows = keys.map((key) => {
+      const limits =
+        key === "skip_forecast"
+          ? `<div class="limits">${esc(t.within)} ${this._input("forecast_hours", t.within)} ${esc(
+              t.hours,
+            )} ${this._input("forecast_rain", "mm")} mm</div>`
+          : "";
+      return `<div class="condition"><input type="checkbox" id="${key}" ${
+        this._isOn(key) ? "checked" : ""
+      } data-set="${esc(this._ids[key])}"><div><label for="${key}">${esc(t[key])}</label><small>${esc(
+        hints[key],
+      )}</small>${limits}</div></div>`;
+    });
+    const on = keys.filter((key) => this._isOn(key)).length;
+    return `<details><summary>${esc(t.conditions)}<span>${esc(
+      t.count(on, keys.length),
+    )}</span></summary><div>${rows.join("")}</div>${
+      keys.length < CONDITIONS.length ? `<p class="note">${esc(t.moreSensors)}</p>` : ""
+    }</details>`;
+  }
+
+  _options(info, t) {
+    const rows = info.zones.map(({ entity_id: id, flow, entered }) => {
+      const name = esc(this._zoneNames[id]);
+      const learned = !entered && flow ? `${t.learned}: ${this._number(flow, 1)} L/min` : "";
+      return `<label class="row"><span>${name}<small>${esc(learned)}</small></span><span class="field"><input type="number" inputmode="decimal" step="any" min="0" max="1000" value="${
+        entered ? flow : ""
+      }" data-field="flow" data-zone="${esc(id)}">L/min</span></label>`;
+    });
+    return `<details><summary>${esc(t.settings)}</summary><div><label class="row"><span>${esc(
+      t.enabled,
+    )}</span><span class="field"><input type="checkbox" ${
+      this._isOn("enabled") ? "checked" : ""
+    } data-set="${esc(this._ids.enabled)}"></span></label><div class="row"><span>${esc(
+      t.capacity,
+    )}</span><span class="field">${this._input("capacity", t.capacity)}L/min</span></div><p class="note" style="padding:8px 0">${esc(
+      t.flows,
+    )}</p>${rows.join("")}</div></details>`;
+  }
+}
+
+const CARDS = [
+  [
+    "garden-well-card",
+    GardenWellCard,
+    "Garden Well Card",
+    "Wells, reservoirs and pumps of the Well Management integration",
+  ],
+  [
+    "garden-irrigation-card",
+    GardenIrrigationCard,
+    "Garden Irrigation Card",
+    "The weekly irrigation plan of the Well Management integration",
+  ],
+];
+
+if (globalThis.customElements && !customElements.get("garden-well-card")) {
+  window.customCards = window.customCards || [];
+  for (const [type, card, name, description] of CARDS) {
+    customElements.define(type, card);
+    window.customCards.push({
+      type,
+      name,
+      description,
+      preview: true,
+      documentationURL: "https://github.com/stanogustafik/garden-well-ha-lovelace-card",
+    });
+  }
   console.info(`garden-well-card ${VERSION}`);
 }

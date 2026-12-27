@@ -48,6 +48,27 @@ consumers:
 
 Osvedčí sa mať na bežnej nástenke túto kartu s nastaveniami `basic` a na samostatnej nástenke druhú s `all`. Skrytie nastavení nie je zámok: používatelia môžu entity zmeniť inde v Home Assistante.
 
+## Karta závlahy
+
+V tom istom balíku je druhá karta, **Garden Irrigation Card**. Ukazuje a mení týždenný plán závlahy z integrácie.
+
+![Karta závlahy s týždenným plánom](docs/irrigation.png)
+
+1. V integrácii zvoľte zmenu konfigurácie, pridajte zavlažovače a ventily a zapnite **Závlahu**.
+2. Na nástenku pridajte kartu **Garden Irrigation Card**.
+
+```yaml
+type: custom:garden-irrigation-card
+```
+
+Má dve možnosti: `title` je nadpis a `device` ID zariadenia závlahy, ak ich máte viac.
+
+- Ťuknutím na políčko v týždni program upravíte alebo ten deň vynecháte. Plus pridá deň do programu. Nič sa nezmení, kým neuložíte.
+- Každá zóna má poradie a minúty. Zóny s rovnakým číslom poradia idú naraz.
+- Dve slabé zóny môžu pokojne ísť naraz. Ak zóny potrebujú viac vody, než čerpadlo dá, karta upozorní, ale uložiť to dovolí. Potrebuje na to prietok zón, ktorý sa integrácia naučí, a prietok čerpadla, ktorý zadáte v nastaveniach.
+- Minulé dni ukazujú litre alebo dôvod, prečo sa nepolievalo.
+- Plán vykonáva integrácia, takže karta nemusí byť otvorená.
+
 ## Dobré vedieť
 
 - Potrubie sa hýbe, len keď tečie voda. Čerpadlo, ktoré je zapnuté, ale nečerpá, má stav „zapnuté, stojí“.

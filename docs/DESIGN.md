@@ -233,7 +233,7 @@ Status is a fixed set of keys with values as attributes, so the card can transla
 From top to bottom, each part optional:
 
 1. **Summary:** one sentence with the current state, plus weather, soil and rain.
-2. **Cross-section**, by kind of system: a wide well that serves the garden, a well with a reservoir, or a tank with a downspout. The well shows the level with its start and stop lines. The two pipes have separate flow values and move only when water flows. Sprinklers and valves chosen in the card are drawn below, and a tap switches them. If water flows while none is open, it runs from a tap. Low water is red. Timers and a schedule come with irrigation.
+2. **Cross-section**, by kind of system: a wide well that serves the garden, a well with a reservoir, or a tank with a downspout. The well shows the level with its start and stop lines. The two pipes have separate flow values and move only when water flows. Sprinklers and valves chosen in the card are drawn below, and a tap switches them. If water flows while none is open, it runs from a tap. Low water is red. The schedule is on a card of its own.
 3. **Zones** (optional): tap to toggle, hold to start a timed cycle with a countdown.
 4. **Consumption:** water and energy by period in one table.
 5. **Settings:** collapsed by default, in three levels: `none`, `basic` (pumping mode, and ignoring a sensor while one is suspect; the default) and `all` (levels, rest period and control). A fault can be reset at every level.
@@ -246,6 +246,10 @@ The reservoir is the main figure: the stored volume when known, otherwise full, 
 
 The card is a dependency-free JavaScript module. It is translated into English and Slovak, follows the Home Assistant theme, and works at phone width. Showing ordinary sensors without the integration, without calculated values or control settings, is planned.
 
+### 8.1 Irrigation card
+
+The integration carries out the plan, because a card works only while somebody looks at it. Programs have a start, days, and minutes and an order for each zone. Zones with the same order run together. Pressure depends on the total flow, not on the number of zones, so the card compares the flow of zones that overlap with what the pump delivers. It warns and never forbids.
+
 ## 9. Migration from existing automations
 
 1. Install the integration in **monitor only**. It logs what it would do and sends nothing.
@@ -257,9 +261,9 @@ The old automations and the integration must never control the same switch at th
 
 ## 10. Phases
 
-1. **Done.** Integration: kinds of systems, thresholds, floats, contradictions, rest period, protection, monitor-only mode, stored volume. Card: summary, cross-section, notices, settings.
+1. **Done.** Integration: kinds of systems, thresholds, floats, contradictions, rest period, protection, monitor-only mode, stored volume, low water alarm, irrigation plan. Cards: summary, cross-section, notices, settings.
 2. Yield, learning of the usable volume, automatic mode, card without the integration.
-3. Mains top-up, consumption section, and irrigation zones and schedule as an optional module.
+3. Mains top-up, consumption section, skipping irrigation by past rain, and irrigation from mains without a well.
 
 The decision logic is a pure function of inputs and time, so every rule in section 4.4 and every protection can be tested without Home Assistant.
 
