@@ -3,7 +3,7 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const DOMAIN = "well_management";
 
 const TEXTS = {

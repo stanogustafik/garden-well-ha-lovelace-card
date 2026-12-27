@@ -1,3 +1,5 @@
+![Logo](https://raw.githubusercontent.com/stanogustafik/garden-well-ha-lovelace-card/main/docs/logo.png)
+
 # Garden Well Card
 
 [Slovenská verzia](README.sk.md)
