@@ -184,6 +184,8 @@ Power readings may arrive late, so level and flow are the primary signals. Power
 
 ## 6. Calculations
 
+**Low water.** The integration, not the card, raises the alarm and closes consumers when the reservoir is empty, because the card runs only while somebody looks at it. The alarm is on at first, closing consumers is off.
+
 **State of the pump.** "Enabled" means the switch is on. "Pumping" needs flow, or power above a threshold if there is no flow meter.
 
 **Well yield.** Between two moments with the same water level, the volume pumped equals the volume that flowed in:
@@ -231,7 +233,7 @@ Status is a fixed set of keys with values as attributes, so the card can transla
 From top to bottom, each part optional:
 
 1. **Summary:** one sentence with the current state, plus weather, soil and rain.
-2. **Cross-section**, by kind of system: a wide well that serves the garden, a well with a reservoir, or a tank with a downspout. The well shows the level with its start and stop lines. The two pipes have separate flow values and move only when water flows. Sprinklers and valves chosen in the card are drawn below, and a tap switches them. Timers and a schedule come with irrigation.
+2. **Cross-section**, by kind of system: a wide well that serves the garden, a well with a reservoir, or a tank with a downspout. The well shows the level with its start and stop lines. The two pipes have separate flow values and move only when water flows. Sprinklers and valves chosen in the card are drawn below, and a tap switches them. If water flows while none is open, it runs from a tap. Low water is red. Timers and a schedule come with irrigation.
 3. **Zones** (optional): tap to toggle, hold to start a timed cycle with a countdown.
 4. **Consumption:** water and energy by period in one table.
 5. **Settings:** collapsed by default, in three levels: `none`, `basic` (pumping mode, and ignoring a sensor while one is suspect; the default) and `all` (levels, rest period and control). A fault can be reset at every level.

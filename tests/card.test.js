@@ -10,6 +10,7 @@ import {
   num,
   settingsLevel,
   shortNames,
+  tapRuns,
 } from "../garden-well-card.js";
 
 const entity = (entity_id, translation_key, device_id, platform = "well_management") => ({
@@ -143,4 +144,20 @@ test("consumers are named without their device", () => {
   assert.equal(name("Sprinklersystem", {}, device), "Sprinklersystem");
   assert.equal(name("Lawn", { device_id: null }, undefined), "Lawn");
   assert.equal(entityName({ states: {} }, "switch.b"), "switch.b");
+});
+
+test("water without an open valve comes from the tap", () => {
+  const now = Date.parse("2026-07-01T12:00:00Z");
+  const old = "2026-07-01T11:00:00Z";
+  assert.equal(tapRuns(["closed", "unavailable"], [old, old], true, now), true);
+  assert.equal(tapRuns(["closed", "spraying"], [old, old], true, now), false);
+  assert.equal(tapRuns(["closed"], [old], false, now), false);
+  assert.equal(tapRuns(["closed"], [old], undefined, now), false);
+  assert.equal(tapRuns(["closed"], ["2026-07-01T11:59:50Z"], true, now), false);
+});
+
+test("a known depth is drawn to scale from the ground", () => {
+  const y = layoutWell({ level: 11.5, start: 6.76, stop: 4.5, max: 7.26, depth: 11.5 });
+  assert.equal(y.level, 104);
+  assert.ok(Math.abs((246 - y.stop) / 142 - 4.5 / 11.5) < 1e-9);
 });

@@ -30,7 +30,7 @@ All options are available in the visual editor.
 | `title` | Garden | Heading of the card |
 | `devices` | all | Device IDs of the wells and reservoirs to show |
 | `sensors` | none | Entities shown under the title, such as temperature, soil moisture or rain |
-| `consumers` | none | Sprinklers and valves to draw: `switch`, `valve` or `input_boolean` entities |
+| `consumers` | from the integration | Sprinklers and valves to draw: `switch`, `valve` or `input_boolean` entities |
 | `consumer_tap` | `toggle` | What a tap on a consumer does: `toggle` opens or closes it, `details` shows its details |
 | `settings` | `basic` | `none`, `basic` (pumping mode, and ignoring a suspect sensor) or `all` (also levels, rest period and control) |
 
@@ -54,6 +54,9 @@ A good setup is this card with `basic` settings on the everyday dashboard, and a
 - Tap the well, the reservoir or a pump to see its history and details.
 - Tap a sprinkler or valve to open or close it, and hold it to see its details. The card has no timer: a valve stays open until something closes it.
 - An open valve sprays while water flows. After a minute without flow it turns orange.
+- If water flows while no consumer is open, it runs from the tap.
+- When water is low, it turns red in the well or the reservoir. The integration decides when, and the alarm can be turned off for each of them.
+- Enter the depth of the well in the integration, and the drawing is to scale and tells how far below ground the water is. This assumes that the level sensor sits at the bottom.
 - The first five consumers are always visible, and a button shows the rest.
 - The reservoir shows litres once the integration knows them, otherwise full, partly full or empty.
 - If level sensors contradict each other, the card names the suspect and lets you ignore it until you repair it.
