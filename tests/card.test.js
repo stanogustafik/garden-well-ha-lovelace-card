@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   consumerState,
   discover,
+  entityName,
   esc,
   layoutWell,
   num,
@@ -121,4 +122,25 @@ test("an open valve without water is suspicious only after a while", () => {
   assert.equal(consumerState(open, false, Date.parse(paused) + 5000, paused), "waiting");
   assert.equal(at("unavailable", true), "unavailable");
   assert.equal(consumerState(undefined, true, 0), "unavailable");
+});
+
+test("consumers are named without their device", () => {
+  const name = (friendly_name, entry, device) =>
+    entityName(
+      {
+        entities: { "switch.a": { device_id: "d", ...entry } },
+        devices: { d: device },
+        states: { "switch.a": { attributes: { friendly_name } } },
+      },
+      "switch.a",
+    );
+  const device = { name: "Sprinklers" };
+  assert.equal(name("Sprinklers Back lawn", {}, device), "Back lawn");
+  assert.equal(name("Sprinklers Back lawn", { name: "Back lawn" }, device), "Back lawn");
+  assert.equal(name("Watering: drip", {}, { name: "x", name_by_user: "Watering" }), "Drip");
+  assert.equal(name("Small lawn", {}, device), "Small lawn");
+  assert.equal(name("Sprinklers", {}, device), "Sprinklers");
+  assert.equal(name("Sprinklersystem", {}, device), "Sprinklersystem");
+  assert.equal(name("Lawn", { device_id: null }, undefined), "Lawn");
+  assert.equal(entityName({ states: {} }, "switch.b"), "switch.b");
 });

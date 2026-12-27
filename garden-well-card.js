@@ -3,7 +3,7 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const DOMAIN = "well_management";
 
 const TEXTS = {
@@ -199,6 +199,21 @@ export const settingsLevel = (config) =>
 const SHOWN_CONSUMERS = 5;
 // A pump needs a moment before water flows through a valve that was just opened.
 const FLOW_DELAY = 60000;
+
+/** Return the name of an entity without the name of its device. */
+export function entityName(hass, entityId) {
+  const entry = hass.entities?.[entityId];
+  const device = hass.devices?.[entry?.device_id];
+  const name = entry?.name || hass.states[entityId]?.attributes.friendly_name || entityId;
+  for (const prefix of [device?.name_by_user, device?.name]) {
+    if (!prefix || !name.toLowerCase().startsWith(prefix.toLowerCase())) continue;
+    const rest = name.slice(prefix.length);
+    // Only whole words count, and an entity named like its device keeps the name.
+    const short = rest.replace(/^[\s:–-]+/, "");
+    if (short && short !== rest) return short[0].toUpperCase() + short.slice(1);
+  }
+  return name;
+}
 
 /** Drop the words that all names start with, so that the rest fits on the card. */
 export function shortNames(names) {
@@ -594,7 +609,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     this._t = texts(hass.locale?.language || hass.language);
     const views = discover(hass, this._config.devices);
     const watched = this._watched(views).map((id) => hass.states[id]);
-    const seen = [hass.entities, hass.locale, hass.formatEntityState, ...watched];
+    const seen = [hass.entities, hass.devices, hass.locale, hass.formatEntityState, ...watched];
     if (
       this._seen?.length === seen.length &&
       seen.every((item, index) => item === this._seen[index])
@@ -778,7 +793,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     if (!ids.length) return "";
     const pumping = known(this._state(reservoir ? reservoir.outlet_pumping : well?.pumping));
     const flows = pumping ? pumping.state === "on" : undefined;
-    const names = shortNames(ids.map((id) => this._name(id)));
+    const names = shortNames(ids.map((id) => entityName(this._hass, id)));
     const now = Date.now();
     const all = ids.map((id, index) => ({
       id,
