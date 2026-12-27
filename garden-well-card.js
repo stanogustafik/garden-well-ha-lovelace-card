@@ -3,7 +3,7 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.2.1";
+const VERSION = "0.3.0";
 const DOMAIN = "well_management";
 
 const TEXTS = {
@@ -52,10 +52,21 @@ const TEXTS = {
     ignore_low: "Ignore low float",
     ignore_high: "Ignore high float",
     outlet_control: "Outlet pump control",
+    noLimit: "0 L means no limit by the reserve",
+    open: "open",
+    closed: "closed",
+    noFlow: "no flow",
+    openOf: (open, all) => `open ${open} of ${all}`,
+    more: (count) => `${count} more`,
+    less: "Show less",
     form: {
       title: "Title",
       devices: "Wells and reservoirs to show (all if empty)",
       sensors: "Sensors under the title",
+      consumers: "Water consumers (sprinklers, valves)",
+      consumer_tap: "Tapping a consumer",
+      toggle: "Opens or closes it",
+      details: "Shows its details",
       settings: "Settings on the card",
       none: "None",
       basic: "Basic: pumping mode and broken sensors",
@@ -107,10 +118,21 @@ const TEXTS = {
     ignore_low: "Ignorovať spodný plavák",
     ignore_high: "Ignorovať horný plavák",
     outlet_control: "Riadenie výstupného čerpadla",
+    noLimit: "0 L znamená bez obmedzenia zásobou",
+    open: "otvorené",
+    closed: "zatvorené",
+    noFlow: "netečie voda",
+    openOf: (open, all) => `otvorené ${open} z ${all}`,
+    more: (count) => `Ďalšie: ${count}`,
+    less: "Zobraziť menej",
     form: {
       title: "Názov",
       devices: "Zobrazené studne a nádrže (všetky, ak je prázdne)",
       sensors: "Senzory pod názvom",
+      consumers: "Spotrebiče vody (zavlažovače, ventily)",
+      consumer_tap: "Ťuknutie na spotrebič",
+      toggle: "Otvorí alebo zatvorí ho",
+      details: "Zobrazí podrobnosti",
       settings: "Nastavenia v karte",
       none: "Žiadne",
       basic: "Základné: režim čerpania a chybné snímače",
@@ -173,6 +195,33 @@ export function discover(hass, devices) {
 /** Return which settings the card shows: none, basic or all. */
 export const settingsLevel = (config) =>
   config.settings ?? (config.show_settings === false ? "none" : "basic");
+
+const SHOWN_CONSUMERS = 5;
+// A pump needs a moment before water flows through a valve that was just opened.
+const FLOW_DELAY = 60000;
+
+/** Drop the words that all names start with, so that the rest fits on the card. */
+export function shortNames(names) {
+  const words = names.map((name) => name.trim().split(/\s+/));
+  let common = 0;
+  while (
+    words.length > 1 &&
+    words.every((item) => item.length > common + 1 && item[common] === words[0][common])
+  ) {
+    common += 1;
+  }
+  return words.map((item) => item.slice(common).join(" "));
+}
+
+/** Return what a valve does: unavailable, closed, waiting, spraying or dry. */
+export function consumerState(state, flows, now, stopped) {
+  if (!known(state)) return "unavailable";
+  if (!["on", "open", "opening"].includes(state.state)) return "closed";
+  if (flows !== false) return "spraying";
+  // Pumps with a pressure switch also pause while a valve stays open.
+  const since = Math.max(new Date(state.last_changed).getTime(), new Date(stopped || 0).getTime());
+  return now - since < FLOW_DELAY ? "waiting" : "dry";
+}
 
 const WELL_TOP = 98;
 const WELL_BOTTOM = 246;
@@ -261,6 +310,21 @@ svg text.dim { fill: #d3c7bc; }
 .device.on { fill: #ffc24d; }
 .mark { stroke: #ffc24d; stroke-width: 1.5; stroke-dasharray: 4 2; }
 .mark.max { stroke: #fff; stroke-width: 1; stroke-dasharray: none; }
+.garden { box-sizing: border-box; max-width: 560px; margin: 0 auto; padding-bottom: 12px; background: #2e2219; color: #f2ece6; }
+.consumers { display: grid; align-items: start; }
+.consumer { all: unset; box-sizing: border-box; cursor: pointer; padding: 0 3px 6px; min-width: 0; text-align: center; font-size: 12px; line-height: 1.25; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.consumer svg { width: 48px; margin-bottom: 4px; }
+.consumer span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.consumer small { display: block; font-size: 11px; color: #d3c7bc; }
+.consumer circle { fill: #14100d; stroke: #8d847b; stroke-width: 2.5; }
+.consumer .head { fill: #aab3ba; }
+.consumer.spraying circle, .consumer.waiting circle { stroke: #5cc4ff; }
+.consumer.spraying small, .consumer.waiting small { color: #8fd6ff; }
+.consumer.dry circle { stroke: #ffa53d; }
+.consumer.dry small { color: #ffb965; }
+.consumer.unavailable, .consumer.busy { opacity: .5; }
+.expand { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; min-height: 40px; padding: 10px 16px 0; text-align: center; font-size: 13px; color: #d3c7bc; }
+.row small { display: block; font-size: 12px; color: var(--secondary-text-color); }
 .float { fill: #6b625a; }
 .float.on { fill: #57c7a0; }
 [data-more] { cursor: pointer; }
@@ -316,6 +380,22 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
         },
         { name: "sensors", selector: { entity: { multiple: true } } },
         {
+          name: "consumers",
+          selector: {
+            entity: { multiple: true, filter: { domain: ["switch", "valve", "input_boolean"] } },
+          },
+        },
+        {
+          name: "consumer_tap",
+          default: "toggle",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: ["toggle", "details"].map((value) => ({ value, label: labels[value] })),
+            },
+          },
+        },
+        {
           name: "settings",
           default: "basic",
           selector: {
@@ -335,13 +415,16 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
   }
 
   setConfig(config) {
-    for (const key of ["devices", "sensors"]) {
+    for (const key of ["devices", "sensors", "consumers"]) {
       if (config[key] !== undefined && !Array.isArray(config[key])) {
         throw new Error(`"${key}" must be a list`);
       }
     }
     if (config.settings !== undefined && !["none", "basic", "all"].includes(config.settings)) {
       throw new Error('"settings" must be none, basic or all');
+    }
+    if (!["toggle", "details", undefined].includes(config.consumer_tap)) {
+      throw new Error('"consumer_tap" must be toggle or details');
     }
     this._config = config;
     this._seen = undefined;
@@ -376,7 +459,19 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       this._onClick(event);
     });
     this._card.addEventListener("change", (event) => this._onChange(event));
+    this._card.addEventListener("pointerdown", (event) => this._onPress(event));
+    for (const name of ["pointerup", "pointerleave", "pointercancel"]) {
+      this._card.addEventListener(name, () => clearTimeout(this._hold));
+    }
+    this._card.addEventListener("contextmenu", (event) => {
+      if (event.target.closest("[data-consumer]")) event.preventDefault();
+    });
     this._render();
+  }
+
+  disconnectedCallback() {
+    clearTimeout(this._hold);
+    clearTimeout(this._recheck);
   }
 
   // --- Events ---------------------------------------------------------------
@@ -387,8 +482,56 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       this._call("button", "press", reset.dataset.reset, {});
       return;
     }
+    if (event.target.closest("[data-expand]")) {
+      this._expanded = !this._expanded;
+      this._refresh();
+      return;
+    }
+    const consumer = event.target.closest("[data-consumer]")?.dataset.consumer;
+    if (consumer) {
+      if (this._held) this._held = false;
+      else if (this._config.consumer_tap === "details") this._showMore(consumer);
+      else this._toggle(consumer);
+      return;
+    }
     const entityId = event.target.closest("[data-more]")?.dataset.more;
-    if (!entityId) return;
+    if (entityId) this._showMore(entityId);
+  }
+
+  /** Holding a consumer always shows its details. */
+  _onPress(event) {
+    clearTimeout(this._hold);
+    this._held = false;
+    const consumer = event.target.closest("[data-consumer]")?.dataset.consumer;
+    if (!consumer) return;
+    this._hold = setTimeout(() => {
+      this._held = true;
+      this._showMore(consumer);
+    }, 500);
+  }
+
+  async _toggle(entityId) {
+    const state = this._state(entityId);
+    this._busy ??= new Set();
+    // A second tap while the first is on its way would undo it.
+    if (!known(state) || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._refresh();
+    const domain = entityId.split(".")[0];
+    const isOpen = ["on", "open", "opening"].includes(state.state);
+    const [open, close] =
+      domain === "valve" ? ["open_valve", "close_valve"] : ["turn_on", "turn_off"];
+    await this._call(domain, isOpen ? close : open, entityId, {});
+    this._busy.delete(entityId);
+    this._refresh();
+  }
+
+  _refresh() {
+    this._seen = undefined;
+    this._render();
+  }
+
+  _showMore(entityId) {
     this.dispatchEvent(
       new CustomEvent("hass-more-info", {
         detail: { entityId },
@@ -440,8 +583,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       this._error = true;
       onError?.();
     }
-    this._seen = undefined;
-    this._render();
+    this._refresh();
   }
 
   // --- Rendering ------------------------------------------------------------
@@ -463,14 +605,14 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     const next = document.createElement("template");
     next.innerHTML = `${this._header()}${
       views.length
-        ? views.map((view) => this._view(view)).join("")
+        ? views.map((view, index) => this._view(view, index === views.length - 1)).join("")
         : `<div class="empty">${esc(this._t.empty)}</div>`
     }`;
     morphChildren(this._card, next.content);
   }
 
   _watched(views) {
-    const ids = [...(this._config.sensors || [])];
+    const ids = [...(this._config.sensors || []), ...(this._config.consumers || [])];
     for (const { well = {}, reservoir = {} } of views) {
       for (const { device, ...entities } of [well, reservoir]) ids.push(...Object.values(entities));
       for (const id of [well.status, reservoir.outlet_status]) {
@@ -513,7 +655,9 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     return `<header><h2>${esc(this._config.title || this._t.title)}</h2><div class="chips">${chips}</div></header>`;
   }
 
-  _view({ well, reservoir }) {
+  _view({ well, reservoir }, isLast) {
+    // All systems share one garden, which is drawn below the last of them.
+    const garden = isLast ? this._garden(well, reservoir) : "";
     const resets = [well?.reset_fault, reservoir?.outlet_reset_fault].filter((id, index) => {
       const status = [well?.status, reservoir?.outlet_status][index];
       return id && this._state(id) && this._state(status)?.attributes.fault;
@@ -527,7 +671,8 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     return `<section>${this._summary(well, reservoir)}
       <div class="notices">${this._notices(well)}${this._notices(reservoir)}</div>
       <div>${buttons.join("")}</div>
-      ${this._scene(well, reservoir)}
+      ${this._scene(well, reservoir, Boolean(garden))}
+      <div>${garden}</div>
       <div>${this._settings(well, reservoir)}</div></section>`;
   }
 
@@ -625,24 +770,91 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     };
   }
 
+  /** Draw the consumers and the pipe that leads to them. */
+  _garden(well, reservoir) {
+    const t = this._t;
+    const ids = (this._config.consumers || []).filter((id) => this._state(id));
+    clearTimeout(this._recheck);
+    if (!ids.length) return "";
+    const pumping = known(this._state(reservoir ? reservoir.outlet_pumping : well?.pumping));
+    const flows = pumping ? pumping.state === "on" : undefined;
+    const names = shortNames(ids.map((id) => this._name(id)));
+    const now = Date.now();
+    const all = ids.map((id, index) => ({
+      id,
+      name: names[index],
+      full: this._name(id),
+      kind: consumerState(this._state(id), flows, now, pumping?.last_changed),
+    }));
+    if (all.some((item) => item.kind === "waiting")) {
+      this._recheck = setTimeout(() => this._refresh(), 5000);
+    }
+    const isOpen = (item) => ["waiting", "spraying", "dry"].includes(item.kind);
+    // The order never changes, so nothing moves away under a finger.
+    const shown = this._expanded ? all : all.slice(0, SHOWN_CONSUMERS);
+    const columns = Math.min(all.length, SHOWN_CONSUMERS);
+    const center = (index) => ((index + 0.5) * 390) / columns;
+    const first = shown.slice(0, columns);
+    const busy = first.findIndex((item) => item.kind === "spraying");
+    const drops = first
+      .map(
+        (item, index) =>
+          `<path class="${item.kind === "spraying" ? "flow" : "pipe"}" d="M${center(index)} 14V30"/>`,
+      )
+      .join("");
+    const words = {
+      closed: t.closed,
+      waiting: t.open,
+      spraying: t.open,
+      dry: t.noFlow,
+      unavailable: t.unavailable,
+    };
+    const buttons = shown.map(
+      (item) => `<button class="consumer ${item.kind} ${this._busy?.has(item.id) ? "busy" : ""}" data-consumer="${esc(
+        item.id,
+      )}" aria-pressed="${isOpen(item)}" title="${esc(item.full)}" aria-label="${esc(
+        `${item.full}: ${words[item.kind]}`,
+      )}">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path class="head" d="M21 40V27h-3v-4h12v4h-3v13z"/><g>${
+          item.kind === "spraying"
+            ? '<path class="spray" d="M24 21q-5 -9 -13 -4M24 21q-2 -13 -8 -12M24 21v-14M24 21q2 -13 8 -12M24 21q5 -9 13 -4"/>'
+            : ""
+        }</g></svg><span>${esc(item.name)}</span><small>${esc(words[item.kind])}</small></button>`,
+    );
+    const rest = all.length - SHOWN_CONSUMERS;
+    const summary = t.openOf(all.filter(isOpen).length, all.length);
+    return `<div class="garden"><svg viewBox="0 0 390 30">
+        <path class="pipe" d="M${busy < 0 ? "378 0V14" : `${center(busy)} 14`}H${center(0)}"/>
+        <g>${busy < 0 ? "" : `<path class="flow" d="M378 0V14H${center(busy)}"/>`}</g>
+        <g>${drops}</g></svg>
+      <div class="consumers" style="grid-template-columns:repeat(${columns},1fr)">${buttons.join("")}</div>
+      <div>${
+        rest > 0
+          ? `<button class="expand" data-expand aria-expanded="${Boolean(this._expanded)}">${esc(
+              `${this._expanded ? t.less : t.more(rest)} · ${summary}`,
+            )}</button>`
+          : ""
+      }</div></div>`;
+  }
+
   _more(entityId, label) {
     if (!entityId) return "";
     return `data-more="${esc(entityId)}" role="button" tabindex="0" aria-label="${esc(label)}"`;
   }
 
-  _scene(well, reservoir) {
+  _scene(well, reservoir, garden) {
     const id = esc((well || reservoir).device);
     return `<svg class="scene" viewBox="0 22 390 246">
       <defs>
         <clipPath id="w-${id}"><rect x="${well && !reservoir ? 51.5 : 33.5}" y="${WELL_TOP}" width="${well && !reservoir ? 127 : 37}" height="${WELL_BOTTOM - WELL_TOP}"/></clipPath>
         <clipPath id="r-${id}"><rect x="197.5" y="127.5" width="85" height="81"/></clipPath>
       </defs>
-      <g>${well ? this._drawWell(well, reservoir, id) : this._drawHouse()}</g>
-      <g>${reservoir ? this._drawReservoir(reservoir, id) : ""}</g>
+      <g>${well ? this._drawWell(well, reservoir, id, garden) : this._drawHouse()}</g>
+      <g>${reservoir ? this._drawReservoir(reservoir, id, garden) : ""}</g>
     </svg>`;
   }
 
-  _drawWell(well, reservoir, id) {
+  _drawWell(well, reservoir, id, garden) {
     const t = this._t;
     const status = this._state(well.status);
     const info = status?.attributes || {};
@@ -675,8 +887,7 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     if (!blind) levelText = `${this._number(level, 2)} m`;
     else if (typeof info.dry === "boolean") levelText = info.dry ? t.dry : t.enough;
     const stored = num(known(this._state(well.stored)));
-    const flowText = pump.moving && pump.flow !== null ? `${this._number(pump.flow, 1)} L/min` : "";
-    const pipe = reservoir ? `M${middle} 222V88H214V136` : `M${middle} 222V92H366`;
+    const pipe = reservoir ? `M${middle} 222V88H214V136` : `M${middle} 222V92H${garden ? "378V268" : "366"}`;
     const rings = reservoir
       ? ""
       : [128, 158, 188, 218].map((ring) => `<path class="ring" d="M${x} ${ring}h${width}"/>`).join("");
@@ -695,17 +906,17 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       <g>${
         hasPump
           ? `<path class="${pump.moving ? "flow" : "pipe"}" d="${pipe}"/>
-        <g>${reservoir ? "" : this._sprinklers(pump.moving)}</g>
+        <g>${reservoir || garden ? "" : this._sprinklers(pump.moving)}</g>
         <g ${this._more(pump.target, `${pump.name} ${pump.text}`)}>
           <rect class="device ${pump.moving ? "on" : ""}" x="${middle - 7}" y="214" width="14" height="25" rx="4"/>
-          <rect x="8" y="36" width="172" height="48" fill="transparent"/>
-          <text class="sky" x="16" y="56">${esc(shorten(pump.name, 22))}</text>
-          <text class="sky sub" x="16" y="73">${esc(
-            reservoir && flowText ? `${flowText} · ${pump.text}` : pump.text,
-          )}</text>
+          <rect x="8" y="26" width="172" height="36" fill="transparent"/>
+          <text class="sky" x="16" y="42">${esc(shorten(pump.name, 22))}</text>
+          <text class="sky sub" x="16" y="58">${esc(pump.text)}</text>
         </g>
-        <g>${reservoir ? "" : this._flow(pump)}</g>`
-          : ""
+        <g>${this._flow(pump, 16)}</g>`
+          : garden && !reservoir
+            ? `<path class="pipe" d="${pipe}"/>`
+            : ""
       }</g>`;
   }
 
@@ -728,13 +939,14 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       .join("");
   }
 
-  _flow(pump) {
+  /** Write the flow right above its pipe. */
+  _flow(pump, x) {
     if (pump.flow === null) return "";
     const text = `${this._number(pump.flow, 1)} L/min`;
-    return `<g ${this._more(pump.flowTarget, text)}><text class="sky big" x="376" y="40" text-anchor="end">${text}</text></g>`;
+    return `<g ${this._more(pump.flowTarget, text)}><text class="sky big" x="${x}" y="78">${text}</text></g>`;
   }
 
-  _drawReservoir(reservoir, id) {
+  _drawReservoir(reservoir, id, garden) {
     const t = this._t;
     const state = this._state(reservoir.reservoir_state);
     const info = state?.attributes || {};
@@ -742,12 +954,14 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
     const stored = num(known(this._state(reservoir.stored)));
     const guess = { full: 0.85, partial: 0.45, empty: 0.04, conflict: 0.45 }[state?.state];
     const share = stored === null ? guess : stored / (info.volume || 1);
+    // The pipe to the garden passes on the right.
+    const room = garden ? 29 : 32;
     const top = 208.5 - Math.min(Math.max(share ?? 0, 0), 1) * 81;
     const text = state ? this._format(state) : t.unavailable;
     const name = this._device(reservoir);
     let caption = name;
     // A long state would not fit next to the name.
-    if (stored !== null) caption = `${name} · ${text}`.length > 32 ? text : `${name} · ${text}`;
+    if (stored !== null) caption = `${name} · ${text}`.length > room ? text : `${name} · ${text}`;
     const pump =
       outlet && this._pump(outlet, reservoir.outlet_status, reservoir.outlet_pumping, t.running);
     const float = (value, on, position) =>
@@ -760,20 +974,22 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
         <g>${float(info.reached, info.reached, 140)}</g>
         <g>${float(info.dry, !info.dry, 199)}</g>
         <text class="big" x="196" y="230">${stored === null ? esc(shorten(text, 19)) : `${this._number(stored, 0)} L`}</text>
-        <text class="dim" x="196" y="246">${esc(shorten(caption, 32))}</text>
+        <text class="dim" x="196" y="246">${esc(shorten(caption, room))}</text>
       </g>
       <g>${
         pump
-          ? `<path class="${pump.moving ? "flow" : "pipe"}" d="M262 196V92H366"/>
-        <g>${this._sprinklers(pump.moving)}</g>
+          ? `<path class="${pump.moving ? "flow" : "pipe"}" d="M262 196V92H${garden ? "378V268" : "366"}"/>
+        <g>${garden ? "" : this._sprinklers(pump.moving)}</g>
         <g ${this._more(pump.target, `${pump.name} ${pump.text}`)}>
           <rect class="device ${pump.moving ? "on" : ""}" x="250" y="81" width="24" height="21" rx="4"/>
-          <rect x="188" y="36" width="104" height="42" fill="transparent"/>
-          <text class="sky" x="190" y="56">${esc(shorten(pump.name, 14))}</text>
-          <text class="sky sub" x="190" y="73">${esc(pump.text)}</text>
+          <rect x="188" y="26" width="190" height="36" fill="transparent"/>
+          <text class="sky" x="190" y="42">${esc(shorten(pump.name, 24))}</text>
+          <text class="sky sub" x="190" y="58">${esc(pump.text)}</text>
         </g>
-        <g>${this._flow(pump)}</g>`
-          : ""
+        <g>${this._flow(pump, 190)}</g>`
+          : garden
+            ? '<path class="pipe" d="M262 196V92H378V268"/>'
+            : ""
       }</g>`;
   }
 
@@ -802,7 +1018,11 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
 
   _settings(well, reservoir) {
     const t = this._t;
-    const rows = this._settingRows(well, reservoir).map(([entityId, key, name]) => {
+    const settings = this._settingRows(well, reservoir);
+    const noLimit = num(this._state(well?.economy_reserve)) === 0;
+    const hinted = settings.some(([, key]) => key === "economy_reserve") ? "economy_reserve" : "mode";
+    const isEconomy = this._state(well?.mode)?.state === "economy";
+    const rows = settings.map(([entityId, key, name]) => {
       const state = this._state(entityId);
       const common = `data-set="${esc(entityId)}" data-key="${key}" aria-label="${esc(name)}" ${
         known(state) ? "" : "disabled"
@@ -827,7 +1047,9 @@ class GardenWellCard extends (globalThis.HTMLElement ?? class {}) {
       } else {
         field = `<input type="time" value="${esc(state.state.slice(0, 5))}" ${common}>`;
       }
-      return `<label class="row"><span>${esc(name)}</span><span class="field">${field}</span></label>`;
+      return `<label class="row"><span>${esc(name)}${
+        key === hinted && noLimit && isEconomy ? `<small>${esc(t.noLimit)}</small>` : ""
+      }</span><span class="field">${field}</span></label>`;
     });
     if (!rows.length) return "";
     const mode = this._state(well?.mode);

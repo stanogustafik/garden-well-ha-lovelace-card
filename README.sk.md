@@ -30,6 +30,8 @@ Všetky možnosti sú aj vo vizuálnom editore.
 | `title` | Záhrada | Nadpis karty |
 | `devices` | všetky | ID zariadení studní a nádrží, ktoré sa majú zobraziť |
 | `sensors` | žiadne | Entity pod nadpisom, napríklad teplota, vlhkosť pôdy alebo dážď |
+| `consumers` | žiadne | Zavlažovače a ventily, ktoré sa majú nakresliť: entity `switch`, `valve` alebo `input_boolean` |
+| `consumer_tap` | `toggle` | Čo urobí ťuknutie na spotrebič: `toggle` ho otvorí alebo zatvorí, `details` zobrazí podrobnosti |
 | `settings` | `basic` | `none` (žiadne), `basic` (režim čerpania a ignorovanie podozrivého snímača) alebo `all` (aj hladiny, oddych a riadenie) |
 
 ```yaml
@@ -39,6 +41,9 @@ sensors:
   - sensor.garden_temperature
   - sensor.soil_moisture
   - binary_sensor.rain
+consumers:
+  - switch.lawn
+  - valve.hedge
 ```
 
 Osvedčí sa mať na bežnej nástenke túto kartu s nastaveniami `basic` a na samostatnej nástenke druhú s `all`. Skrytie nastavení nie je zámok: používatelia môžu entity zmeniť inde v Home Assistante.
@@ -47,6 +52,9 @@ Osvedčí sa mať na bežnej nástenke túto kartu s nastaveniami `basic` a na s
 
 - Potrubie sa hýbe, len keď tečie voda. Čerpadlo, ktoré je zapnuté, ale nečerpá, má stav „zapnuté, stojí“.
 - Ťuknutím na studňu, nádrž alebo čerpadlo otvoríte históriu a podrobnosti.
+- Ťuknutím na zavlažovač alebo ventil ho otvoríte alebo zatvoríte, podržaním zobrazíte podrobnosti. Karta nemá časovač: ventil ostane otvorený, kým ho niečo nezatvorí.
+- Otvorený ventil strieka, keď tečie voda. Po minúte bez prietoku zoranžovie.
+- Prvých päť spotrebičov vidno vždy, ostatné zobrazí tlačidlo.
 - Nádrž ukazuje litre, keď ich integrácia pozná, inak plná, čiastočne plná alebo prázdna.
 - Ak si snímače hladiny odporujú, karta označí podozrivý a umožní ho ignorovať, kým ho neopravíte.
 - Karta je v angličtine a slovenčine a riadi sa jazykom a témou Home Assistantu.

@@ -30,6 +30,8 @@ All options are available in the visual editor.
 | `title` | Garden | Heading of the card |
 | `devices` | all | Device IDs of the wells and reservoirs to show |
 | `sensors` | none | Entities shown under the title, such as temperature, soil moisture or rain |
+| `consumers` | none | Sprinklers and valves to draw: `switch`, `valve` or `input_boolean` entities |
+| `consumer_tap` | `toggle` | What a tap on a consumer does: `toggle` opens or closes it, `details` shows its details |
 | `settings` | `basic` | `none`, `basic` (pumping mode, and ignoring a suspect sensor) or `all` (also levels, rest period and control) |
 
 ```yaml
@@ -39,6 +41,9 @@ sensors:
   - sensor.garden_temperature
   - sensor.soil_moisture
   - binary_sensor.rain
+consumers:
+  - switch.lawn
+  - valve.hedge
 ```
 
 A good setup is this card with `basic` settings on the everyday dashboard, and a second one with `all` on a separate dashboard. Hiding settings is not a security lock: users can still change the entities elsewhere in Home Assistant.
@@ -47,6 +52,9 @@ A good setup is this card with `basic` settings on the everyday dashboard, and a
 
 - Pipes move only while water flows. A pump that is switched on but idle is shown as "on, idle".
 - Tap the well, the reservoir or a pump to see its history and details.
+- Tap a sprinkler or valve to open or close it, and hold it to see its details. The card has no timer: a valve stays open until something closes it.
+- An open valve sprays while water flows. After a minute without flow it turns orange.
+- The first five consumers are always visible, and a button shows the rest.
 - The reservoir shows litres once the integration knows them, otherwise full, partly full or empty.
 - If level sensors contradict each other, the card names the suspect and lets you ignore it until you repair it.
 - The card is in English and Slovak and follows your Home Assistant language and theme.

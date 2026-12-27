@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { discover, esc, layoutWell, num, settingsLevel } from "../garden-well-card.js";
+import {
+  consumerState,
+  discover,
+  esc,
+  layoutWell,
+  num,
+  settingsLevel,
+  shortNames,
+} from "../garden-well-card.js";
 
 const entity = (entity_id, translation_key, device_id, platform = "well_management") => ({
   entity_id,
@@ -89,4 +97,28 @@ test("works without any level", () => {
   const y = layoutWell({ level: null, start: null, stop: null, max: null, depth: null });
   assert.equal(y.level, null);
   assert.equal(y.startLabel, null);
+});
+
+test("names lose only the words they share", () => {
+  assert.deepEqual(shortNames(["Garden lawn", "Garden hedge left"]), ["lawn", "hedge left"]);
+  assert.deepEqual(shortNames(["Garden", "Garden lawn"]), ["Garden", "Garden lawn"]);
+  assert.deepEqual(shortNames(["Garden lawn"]), ["Garden lawn"]);
+  assert.deepEqual(shortNames([]), []);
+});
+
+test("an open valve without water is suspicious only after a while", () => {
+  const changed = "2026-07-01T12:00:00Z";
+  const at = (state, flows, seconds = 0) =>
+    consumerState({ state, last_changed: changed }, flows, Date.parse(changed) + seconds * 1000);
+  assert.equal(at("off", true), "closed");
+  assert.equal(at("closing", true), "closed");
+  assert.equal(at("on", true), "spraying");
+  assert.equal(at("open", undefined), "spraying");
+  assert.equal(at("open", false, 59), "waiting");
+  assert.equal(at("on", false, 61), "dry");
+  const paused = "2026-07-01T12:10:00Z";
+  const open = { state: "on", last_changed: changed };
+  assert.equal(consumerState(open, false, Date.parse(paused) + 5000, paused), "waiting");
+  assert.equal(at("unavailable", true), "unavailable");
+  assert.equal(consumerState(undefined, true, 0), "unavailable");
 });
