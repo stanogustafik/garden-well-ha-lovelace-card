@@ -93,6 +93,7 @@ const TEXTS = {
       next: (day, time, name) => `Next ${day} at ${time}: ${name}`,
       needs: (minutes, litres) => `${minutes} min${litres ? `, about ${litres} L` : ""}`,
       stored: (litres) => `${litres} L stored`,
+      first: (names) => `Begins with ${names}, because the water ran out last time`,
       wouldNot: (reason) => `It would not start now: ${reason}`,
       notStarted: (time, name, reason) => `${name} did not start at ${time}: ${reason}`,
       stopped: (time, name, reason) => `${name} was stopped at ${time}: ${reason}`,
@@ -263,6 +264,7 @@ const TEXTS = {
       next: (day, time, name) => `Najbližšie ${day} o ${time}: ${name}`,
       needs: (minutes, litres) => `${minutes} min${litres ? `, asi ${litres} L` : ""}`,
       stored: (litres) => `v nádrži je ${litres} L`,
+      first: (names) => `Začne sa zónou ${names}, lebo minule nevystačila voda`,
       wouldNot: (reason) => `Teraz by sa nespustilo: ${reason}`,
       notStarted: (time, name, reason) => `Program ${name} sa o ${time} nespustil: ${reason}`,
       stopped: (time, name, reason) => `Program ${name} sa o ${time} zastavil: ${reason}`,
@@ -1983,6 +1985,9 @@ class GardenIrrigationCard extends BaseCard {
       const reason = days < 2 && info.blocked;
       // The well can refill the reservoir until a later day.
       const shortage = days < 2 && reason !== "water" ? this._shortage(litres, info, t) : "";
+      const steps = programSteps(program).map((step) => step.map((zone) => zone.entity_id));
+      const first =
+        steps.length > 1 && info.waiting?.find((id) => steps.some((step) => step.includes(id)));
       const needs = [
         t.needs(programLength(program), litres && this._number(litres, 0)),
         info.stored === null ? "" : t.stored(this._number(info.stored, 0)),
@@ -1992,6 +1997,7 @@ class GardenIrrigationCard extends BaseCard {
         `<small class="${shortage ? "caution" : ""}">${esc(
           shortage || needs.filter(Boolean).join(", "),
         )}</small>`,
+        first ? `<small>${esc(t.first(this._names([first])))}</small>` : "",
         reason
           ? `<small class="bad">${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
           : "",
