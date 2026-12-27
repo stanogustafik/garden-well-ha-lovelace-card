@@ -3,7 +3,7 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 const DOMAIN = "well_management";
 
 const TEXTS = {
@@ -94,6 +94,8 @@ const TEXTS = {
       needs: (minutes, litres) => `${minutes} min${litres ? `, about ${litres} L` : ""}`,
       stored: (litres) => `${litres} L stored`,
       wouldNot: (reason) => `It would not start now: ${reason}`,
+      notStarted: (time, name, reason) => `${name} did not start at ${time}: ${reason}`,
+      stopped: (time, name, reason) => `${name} was stopped at ${time}: ${reason}`,
       watering: (names) => `Watering: ${names}`,
       left: (minutes) => `${minutes} min left`,
       then: (names) => `then ${names}`,
@@ -150,20 +152,22 @@ const TEXTS = {
       capacity: "Flow the pump can deliver",
       flows: "Flow of the zones in L/min. The card learns it when a zone runs alone. A number you enter takes precedence.",
       learned: "learned",
-      failed: "The change was not saved.",
+      failed: "That did not work.",
       form: { title: "Title", device: "Irrigation" },
       reasons: {
         rain: "it rains",
         wet: "the soil is wet",
         forecast: "heavy rain is forecast",
         water: "not enough water",
+        missed: "Home Assistant was not running",
+        interrupted: "Home Assistant or the integration was restarted",
       },
       results: {
         done: "done",
         rain: "rain",
         wet: "wet",
-        forecast: "forecast",
-        water: "no water",
+        forecast: "rain",
+        water: "water",
         skipped: "skipped",
         missed: "missed",
         interrupted: "stopped",
@@ -259,6 +263,8 @@ const TEXTS = {
       needs: (minutes, litres) => `${minutes} min${litres ? `, asi ${litres} L` : ""}`,
       stored: (litres) => `v nádrži je ${litres} L`,
       wouldNot: (reason) => `Teraz by sa nespustilo: ${reason}`,
+      notStarted: (time, name, reason) => `Program ${name} sa o ${time} nespustil: ${reason}`,
+      stopped: (time, name, reason) => `Program ${name} sa o ${time} zastavil: ${reason}`,
       watering: (names) => `Polieva sa: ${names}`,
       left: (minutes) => `ešte ${minutes} min`,
       then: (names) => `potom ${names}`,
@@ -316,22 +322,24 @@ const TEXTS = {
       capacity: "Prietok, ktorý čerpadlo zvládne",
       flows: "Prietok zón v L/min. Naučí sa sám, keď zóna beží samostatne. Zadané číslo má prednosť.",
       learned: "naučené",
-      failed: "Zmena sa neuložila.",
+      failed: "Nepodarilo sa to.",
       form: { title: "Nadpis", device: "Závlaha" },
       reasons: {
         rain: "prší",
         wet: "pôda je vlhká",
         forecast: "čaká sa silný dážď",
         water: "nestačí voda",
+        missed: "Home Assistant nebežal",
+        interrupted: "Home Assistant alebo integrácia sa reštartovali",
       },
       results: {
         done: "hotovo",
         rain: "prší",
         wet: "vlhko",
         forecast: "dážď",
-        water: "bez vody",
+        water: "voda",
         skipped: "vynech.",
-        missed: "zmeškané",
+        missed: "zmešk.",
         interrupted: "preruš.",
         manual: "zastav.",
         running: "polieva",
@@ -618,6 +626,11 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .slot.not small { color: var(--error-color, #db4437); }
 .slot.not .zones { opacity: .3; }
 .slot.running, .slot.chosen { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 16px 2px; font-size: 12px; line-height: 1.5; color: var(--secondary-text-color); }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.legend .open { font-weight: 500; color: var(--primary-text-color); }
+.now .warning { margin: 0 0 8px; }
 .week-box { container-type: inline-size; }
 @container (max-width: 350px) { .week { gap: 2px; padding-inline: 4px; } .day { padding: 4px 0; } .day h3, .slot { font-size: 12px; } .slot { padding-inline: 0; } .slot small { font-size: 10px; } }
 .note { margin: 0; padding: 6px 16px 12px; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
@@ -1582,6 +1595,13 @@ export function weekDates({ date, weekday }) {
   return DAYS.map((_, day) => new Date(start + day * 86400000).toISOString().slice(0, 10));
 }
 
+/** Return the last program of today if something other than the user got in its way. */
+export function lastProblem(history, date) {
+  const last = history.at(-1);
+  const isToday = last?.ended.slice(0, 10) === date;
+  return isToday && !["done", "manual", "skipped"].includes(last.result) ? last : null;
+}
+
 /** Tell what a program does on a day of the week, or null if nothing. */
 export function daySlot(program, day, date, now, { skipped, history, runs }) {
   const items = history.filter(
@@ -1897,12 +1917,19 @@ class GardenIrrigationCard extends BaseCard {
         next ? t.then(this._names(Object.keys(next))) : "",
         // Written by the integration in its own time zone.
         t.ends(run.ends.slice(11, 16)),
-        run.litres ? `${this._number(run.litres, 0)} L` : "",
+        run.litres ? `${this._number(run.litres, 0)}\u00a0L` : "",
       ];
       return `<b>${esc(t.watering(this._names(run.open)))}</b><small>${esc(
         details.filter(Boolean).join(" · "),
       )}</small><div class="progress zones">${this._strip(program, run.step + 1)}</div>`;
     });
+    const problem = !info.runs.length && lastProblem(info.history, this._clock().date);
+    if (problem) {
+      const text = problem.ran ? t.stopped : t.notStarted;
+      const time = (problem.ran ? problem.ended : problem.started).slice(11, 16);
+      const reason = t.reasons[problem.result] || problem.result;
+      parts.push(`<p class="warning">${esc(text(time, problem.name, reason))}</p>`);
+    }
     let buttons = "";
     if (info.runs.length) {
       buttons = this._button("stop", t.stop, "danger") + this._button("nextZone", t.nextZone);
@@ -1923,9 +1950,10 @@ class GardenIrrigationCard extends BaseCard {
       ];
       parts.push(
         `<b>${esc(t.next(day, info.next_start.slice(11, 16), program.name))}</b>`,
+        `<small>${esc(needs.filter(Boolean).join(", "))}</small>`,
         reason
           ? `<small class="bad">${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
-          : `<small>${esc(needs.filter(Boolean).join(", "))}</small>`,
+          : "",
       );
       buttons =
         this._button("run", t.start, "", `data-program="${esc(program.id)}"`) +
@@ -2003,9 +2031,31 @@ class GardenIrrigationCard extends BaseCard {
       t.hint,
       marked.size ? t.mark : "",
     ];
-    return `<div class="week-box"><div class="week">${columns.join("")}</div></div><p class="note">${esc(
+    return `<div class="week-box"><div class="week">${columns.join("")}</div></div>${this._legend(
+      info,
+      programs,
+    )}<p class="note">${esc(
       notes.filter(Boolean).join(" "),
     )}</p>`;
+  }
+
+  /** Tell which color is which zone. The editor shows the same next to its fields. */
+  _legend(info, programs) {
+    if (this._draft) return "";
+    const used = new Set(
+      programs.flatMap((item) => programSteps(item).flat().map((zone) => zone.entity_id)),
+    );
+    const open = new Set(info.runs.flatMap((run) => run.open));
+    const items = info.zones
+      .map((zone) => zone.entity_id)
+      .filter((id) => used.has(id) || open.has(id))
+      .map(
+        (id) =>
+          `<span class="${open.has(id) ? "open" : ""}"><i style="background:${
+            this._colors[id]
+          }"></i>${esc(this._zoneNames[id])}</span>`,
+      );
+    return `<div class="legend">${items.join("")}</div>`;
   }
 
   _editor(info, t) {

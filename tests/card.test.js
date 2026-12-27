@@ -8,6 +8,7 @@ import {
   entityName,
   esc,
   findOverlaps,
+  lastProblem,
   layoutWell,
   localNow,
   num,
@@ -238,4 +239,14 @@ test("a day shows the plan ahead and what has happened", () => {
   assert.equal(kind(2, { history: [item, { ...item, ran: true }] }), "ran");
   assert.equal(kind(2, { runs: [{ program: "p" }] }), "running");
   assert.equal(kind(2, {}, { ...now, time: "04:59" }), "planned");
+});
+
+test("only trouble of today is worth telling", () => {
+  const item = (result, ended = "2026-07-01T05:18:00+02:00") => ({ result, ended });
+  const result = (...items) => lastProblem(items, "2026-07-01")?.result;
+  assert.equal(result(item("done"), item("rain")), "rain");
+  assert.equal(result(item("rain"), item("done")), undefined);
+  assert.equal(result(item("manual")), undefined);
+  assert.equal(result(item("water", "2026-06-30T05:18:00+02:00")), undefined);
+  assert.equal(result(), undefined);
 });

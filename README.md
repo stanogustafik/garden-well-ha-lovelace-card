@@ -66,6 +66,8 @@ It has two options: `title`, and `device` with the ID of an irrigation device if
 - Tap a field of the week to change the program or to skip that day. A plus adds the day to the program. Nothing changes until you save.
 - Each zone has an order and minutes. Zones with the same number in the order run together.
 - Two weak zones may well run together. If zones need more water than the pump delivers, the card warns you but lets you save. It needs the flow of the zones, which the integration learns, and the flow of the pump, which you enter in the settings.
+- A legend tells which color is which zone. While zones are open, their names stand out.
+- If a program of today was stopped or did not start, the card says why at the top.
 - Past days show the litres, or why the program did not run.
 - The integration carries out the plan, so the card does not have to be open.
 
