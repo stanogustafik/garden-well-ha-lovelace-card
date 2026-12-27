@@ -8,7 +8,13 @@ Nothing is planned for the next release yet.
   - the current card;
   - a minimal card with only the animated drawing of the well and reservoir;
   - a minimal card with only the animated sprinklers;
-  - an irrigation planner. It needs zones and a schedule in the integration first, because a card runs only while somebody looks at it.
+  - an irrigation planner, see below.
+- Irrigation as an optional part of the Well Management integration, which runs the schedule because a card runs only while somebody looks at it:
+  - programs with a start time, days, and minutes for each zone; zones run one after another;
+  - do not start while it rains, while a soil moisture or rain sensor is on, when heavy rain is forecast within a number of hours, or when the stored water is not enough; each can be turned off;
+  - stop a running program when it starts to rain;
+  - close all valves after a restart, and never leave one open longer than planned;
+  - an irrigation card that shows and edits the whole week.
 
 Larger plans are in the [design document](docs/DESIGN.md#10-phases).
 
