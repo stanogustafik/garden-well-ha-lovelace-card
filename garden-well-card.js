@@ -3,7 +3,7 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.5.1";
+const VERSION = "0.6.0";
 const DOMAIN = "well_management";
 const GUIDE = "https://github.com/zapny-ha/zapny-well#readme";
 
