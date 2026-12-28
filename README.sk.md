@@ -1,14 +1,26 @@
-![Logo](https://raw.githubusercontent.com/stanogustafik/garden-well-ha-lovelace-card/main/docs/logo.png)
+<p align="center">
+  <img src="docs/logo.png" width="128" alt="Zapny Well Card">
+</p>
 
-# Karta Garden Well
+<h1 align="center">Zapny Well Card</h1>
 
-[English version](README.md)
+<p align="center">
+  <a href="README.md">English</a> · Slovensky · <a href="https://zapny.eu">zapny.eu</a>
+</p>
 
-Karta na nástenku Home Assistantu pre studne, nádrže na dažďovú vodu a čerpadlá. Ukazuje rez záhradou so živými hladinami a prietokmi, vysvetľuje, prečo je čerpadlo zapnuté alebo vypnuté, a umožňuje ladiť čerpanie.
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://github.com/zapny-ha/zapny-well-card/releases"><img src="https://img.shields.io/github/v/release/zapny-ha/zapny-well-card" alt="Vydanie"></a>
+</p>
 
-![Karta so studňou, nádržou a bežiacimi čerpadlami](docs/card.png)
+**Zapny Well Card** je karta na nástenku Home Assistantu pre studne, nádrže na dažďovú vodu a čerpadlá. Ukazuje rez záhradou so živými hladinami a prietokmi, vysvetľuje, prečo je čerpadlo zapnuté alebo vypnuté, a umožňuje ladiť čerpanie.
 
-Karta potrebuje [integráciu Well Management](https://github.com/stanogustafik/Well-management-HA-custom-integration), ktorá všetko meria a rozhoduje.
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/card-light.png">
+  <img src="docs/card.png" width="404" alt="Karta so studňou, nádržou a bežiacimi čerpadlami">
+</picture>
+
+Karta potrebuje [integráciu Zapny Well](https://github.com/zapny-ha/zapny-well), ktorá všetko meria a rozhoduje.
 
 ## Inštalácia
 
@@ -16,8 +28,8 @@ Potrebuje Home Assistant 2025.7 alebo novší.
 
 1. Nainštalujte integráciu a pridajte do nej svoj zdroj vody.
 2. V HACS otvorte ponuku, zvoľte **Vlastné repozitáre** a pridajte tento repozitár ako **Nástenku** (Dashboard).
-3. Nainštalujte **Garden Well Card** a obnovte prehliadač.
-4. Upravte nástenku, zvoľte **Pridať kartu** a vyberte **Garden Well Card**.
+3. Nainštalujte **Zapny Well Card** a obnovte prehliadač.
+4. Upravte nástenku, zvoľte **Pridať kartu** a vyberte **Zapny Well Card**.
 
 Systémy si karta nájde sama a nakreslí studňu, studňu s nádržou alebo nádrž na dažďovú vodu.
 
@@ -50,12 +62,15 @@ Osvedčí sa mať na bežnej nástenke túto kartu s nastaveniami `basic` a na s
 
 ## Karta závlahy
 
-V tom istom balíku je druhá karta, **Garden Irrigation Card**. Ukazuje a mení týždenný plán závlahy z integrácie.
+V tom istom balíku je druhá karta, **Zapny Irrigation Card**. Ukazuje a mení týždenný plán závlahy z integrácie.
 
-![Karta závlahy s týždenným plánom](docs/irrigation.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/irrigation-light.png">
+  <img src="docs/irrigation.png" width="404" alt="Karta závlahy s týždenným plánom">
+</picture>
 
 1. V integrácii zvoľte zmenu konfigurácie, pridajte zavlažovače a ventily a zapnite **Závlahu**.
-2. Na nástenku pridajte kartu **Garden Irrigation Card**.
+2. Na nástenku pridajte kartu **Zapny Irrigation Card**.
 
 ```yaml
 type: custom:garden-irrigation-card
@@ -84,6 +99,7 @@ Má dve možnosti: `title` je nadpis a `device` ID zariadenia závlahy, ak ich m
 - Prvých päť spotrebičov vidno vždy, ostatné zobrazí tlačidlo.
 - Nádrž ukazuje litre, keď ich integrácia pozná, inak plná, čiastočne plná alebo prázdna.
 - Ak si snímače hladiny odporujú, karta označí podozrivý a umožní ho ignorovať, kým ho neopravíte.
+- Farbu zvýraznenia zmeníte v téme premennou `zapny-theme-accent`.
 - Karta je v angličtine a slovenčine a riadi sa jazykom a témou Home Assistantu.
 
 Plány a súvislosti sú v [návrhu](docs/DESIGN.md) (v angličtine).
@@ -91,3 +107,11 @@ Plány a súvislosti sú v [návrhu](docs/DESIGN.md) (v angličtine).
 ## Vývoj
 
 Karta nemá žiadny build. Testy spustíte cez `npm test`.
+
+## Podpora
+
+- Chyby a nápady: [Issues](https://github.com/zapny-ha/zapny-well-card/issues)
+- Uveďte verziu Home Assistantu aj doplnku a záznam z **Nastavenia → Systém → Záznamy**.
+
+---
+<sub>Zapny je nezávislý projekt, nie je spojený s Home Assistant ani Nabu Casa.</sub>

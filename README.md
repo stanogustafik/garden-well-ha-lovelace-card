@@ -1,14 +1,26 @@
-![Logo](https://raw.githubusercontent.com/stanogustafik/garden-well-ha-lovelace-card/main/docs/logo.png)
+<p align="center">
+  <img src="docs/logo.png" width="128" alt="Zapny Well Card">
+</p>
 
-# Garden Well Card
+<h1 align="center">Zapny Well Card</h1>
 
-[Slovenská verzia](README.sk.md)
+<p align="center">
+  English · <a href="README.sk.md">Slovensky</a> · <a href="https://zapny.eu">zapny.eu</a>
+</p>
 
-A Home Assistant dashboard card for wells, rainwater tanks and pumps. It shows a cross-section of the garden with live levels and flows, explains why the pump is on or off, and lets you tune the pumping.
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://github.com/zapny-ha/zapny-well-card/releases"><img src="https://img.shields.io/github/v/release/zapny-ha/zapny-well-card" alt="Release"></a>
+</p>
 
-![Card with a well, a reservoir and running pumps](docs/card.png)
+**Zapny Well Card** is a Home Assistant dashboard card for wells, rainwater tanks and pumps. It shows a cross-section of the garden with live levels and flows, explains why the pump is on or off, and lets you tune the pumping.
 
-The card needs the [Well Management integration](https://github.com/stanogustafik/Well-management-HA-custom-integration), which does all the measuring and deciding.
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/card-light.png">
+  <img src="docs/card.png" width="404" alt="Card with a well, a reservoir and running pumps">
+</picture>
+
+The card needs the [Zapny Well integration](https://github.com/zapny-ha/zapny-well), which does all the measuring and deciding.
 
 ## Installation
 
@@ -16,8 +28,8 @@ Requires Home Assistant 2025.7 or newer.
 
 1. Install the integration and add your water source to it.
 2. In HACS, open the menu, choose **Custom repositories** and add this repository as a **Dashboard**.
-3. Install **Garden Well Card** and reload the browser.
-4. Edit a dashboard, choose **Add card** and pick **Garden Well Card**.
+3. Install **Zapny Well Card** and reload the browser.
+4. Edit a dashboard, choose **Add card** and pick **Zapny Well Card**.
 
 The card finds your systems by itself and draws a well, a well with a reservoir, or a rainwater tank.
 
@@ -50,12 +62,15 @@ A good setup is this card with `basic` settings on the everyday dashboard, and a
 
 ## Irrigation card
 
-The same download contains a second card, **Garden Irrigation Card**. It shows and changes the weekly irrigation plan of the integration.
+The same download contains a second card, **Zapny Irrigation Card**. It shows and changes the weekly irrigation plan of the integration.
 
-![Irrigation card with a weekly plan](docs/irrigation.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/irrigation-light.png">
+  <img src="docs/irrigation.png" width="404" alt="Irrigation card with a weekly plan">
+</picture>
 
 1. In the integration, choose **Reconfigure**, add your sprinklers and valves, and turn on **Irrigation**.
-2. Add the card **Garden Irrigation Card** to a dashboard.
+2. Add the card **Zapny Irrigation Card** to a dashboard.
 
 ```yaml
 type: custom:garden-irrigation-card
@@ -84,6 +99,7 @@ It has two options: `title`, and `device` with the ID of an irrigation device if
 - The first five consumers are always visible, and a button shows the rest.
 - The reservoir shows litres once the integration knows them, otherwise full, partly full or empty.
 - If level sensors contradict each other, the card names the suspect and lets you ignore it until you repair it.
+- The accent color can be changed in your theme with `zapny-theme-accent`.
 - The card is in English and Slovak and follows your Home Assistant language and theme.
 
 Plans and background are in the [design document](docs/DESIGN.md).
@@ -91,3 +107,11 @@ Plans and background are in the [design document](docs/DESIGN.md).
 ## Development
 
 There is no build step. Run the tests with `npm test`.
+
+## Support
+
+- Bugs and ideas: [Issues](https://github.com/zapny-ha/zapny-well-card/issues)
+- Please include the versions of Home Assistant and of this add-on, and the log from **Settings → System → Logs**.
+
+---
+<sub>Zapny is an independent project and is not affiliated with Home Assistant or Nabu Casa.</sub>

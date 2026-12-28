@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  CARDS,
   consumerState,
   daySlot,
   discover,
@@ -249,4 +250,14 @@ test("only trouble of today is worth telling", () => {
   assert.equal(result(item("manual")), undefined);
   assert.equal(result(item("water", "2026-06-30T05:18:00+02:00")), undefined);
   assert.equal(result(), undefined);
+});
+
+test("the names may change, but dashboards depend on the types", () => {
+  assert.deepEqual(
+    CARDS.map(([type, , name]) => [type, name]),
+    [
+      ["garden-well-card", "Zapny Well Card"],
+      ["garden-irrigation-card", "Zapny Irrigation Card"],
+    ],
+  );
 });

@@ -1,15 +1,17 @@
 /**
- * Garden Well Card and Garden Irrigation Card: show and tune the Well Management integration.
+ * Zapny Well Card and Zapny Irrigation Card: show and tune the Zapny Well integration.
  * No dependencies and no build step. All control logic is in the integration.
  */
 
 const VERSION = "0.5.1";
 const DOMAIN = "well_management";
+const GUIDE = "https://github.com/zapny-ha/zapny-well#readme";
 
 const TEXTS = {
   en: {
     title: "Garden",
-    empty: "No water system found. Install the Well Management integration and add your water source.",
+    empty: "No water system found. Install the Zapny Well integration and add your water source.",
+    docs: "How to set it up",
     loading: "Waiting for Home Assistant to start",
     pumping: "pumping",
     ready: "on, idle",
@@ -83,7 +85,7 @@ const TEXTS = {
     },
     irrigation: {
       title: "Irrigation",
-      none: "Irrigation is not set up. In the Well Management integration choose Reconfigure, add sprinklers and valves, and turn on Irrigation.",
+      none: "Irrigation is not set up. In the Zapny Well integration choose Reconfigure, add sprinklers and valves, and turn on Irrigation.",
       noPlan: "Nothing is planned yet",
       isOff: "Watering by the plan is turned off",
       turnOn: "Turn on",
@@ -180,7 +182,8 @@ const TEXTS = {
   },
   sk: {
     title: "Záhrada",
-    empty: "Nenašiel sa žiadny vodný systém. Nainštalujte integráciu Well Management a pridajte svoj zdroj vody.",
+    empty: "Nenašiel sa žiadny vodný systém. Nainštalujte integráciu Zapny Well a pridajte svoj zdroj vody.",
+    docs: "Ako na to",
     loading: "Čaká sa na spustenie Home Assistantu",
     pumping: "čerpá",
     ready: "zapnuté, stojí",
@@ -254,7 +257,7 @@ const TEXTS = {
     },
     irrigation: {
       title: "Polievanie",
-      none: "Závlaha nie je nastavená. V integrácii Well Management zvoľte zmenu konfigurácie, pridajte zavlažovače a ventily a zapnite Závlahu.",
+      none: "Závlaha nie je nastavená. V integrácii Zapny Well zvoľte zmenu konfigurácie, pridajte zavlažovače a ventily a zapnite Závlahu.",
       noPlan: "Zatiaľ nie je nič naplánované",
       isOff: "Polievanie podľa plánu je vypnuté",
       turnOn: "Zapnúť",
@@ -486,6 +489,11 @@ export function layoutWell({ level, start, stop, max, depth }) {
   return result;
 }
 
+const icon = (name) => `<ha-icon icon="mdi:${name}" aria-hidden="true"></ha-icon>`;
+const DOT = '<i class="dot"></i>';
+const guide = (t) =>
+  `<a href="${GUIDE}" target="_blank" rel="noreferrer">${esc(t.docs)}</a>`;
+
 function morphChildren(from, to) {
   const before = [...from.childNodes];
   // Nodes move out of the new tree below, so its live list cannot be used.
@@ -524,62 +532,102 @@ function morph(from, to) {
 }
 
 const STYLE = `
-:host { display: block; }
-ha-card { overflow: hidden; color: var(--primary-text-color); }
+:host {
+  display: block;
+  --zapny-accent: var(--zapny-theme-accent, #ffb400);
+  --zapny-on-accent: #0f1b2d;
+  --zapny-ok: #14b8a6;
+  --zapny-radius: 8px;
+  --zapny-warning: var(--warning-color, #ffa600);
+  --zapny-error: var(--error-color, #db4437);
+  /* White text needs a darker red than the error color of most themes. */
+  --zapny-danger: #b3261e;
+  /* The drawing has colors of its own, because they stand for water, soil and metal. */
+  --zapny-scene-grass: #3f7d3a;
+  --zapny-scene-soil: #3a2b20;
+  --zapny-scene-deep: #2e2219;
+  --zapny-scene-text: #f2ece6;
+  --zapny-scene-dim: #d3c7bc;
+  --zapny-scene-hole: #14100d;
+  --zapny-scene-rim: #8d847b;
+  --zapny-scene-water: #2676ad;
+  --zapny-scene-low: #c62f2f;
+  --zapny-scene-low-text: #ff8a80;
+  --zapny-scene-flow: #5cc4ff;
+  --zapny-scene-spray: #8fd6ff;
+  --zapny-scene-pipe: #7b858d;
+  --zapny-scene-metal: #aab3ba;
+  --zapny-scene-brass: #c9b37a;
+  --zapny-scene-dry: #ffa53d;
+  --zapny-scene-dry-text: #ffb965;
+  --zapny-scene-float: #6b625a;
+  --zapny-scene-house: #6e6259;
+  --zapny-scene-roof: #99503f;
+}
+ha-card { overflow: hidden; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+ha-icon { --mdc-icon-size: 18px; display: inline-flex; flex: none; width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
+.dot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--zapny-ok); }
 header { padding: 16px 16px 4px; }
 h2 { margin: 0; font-size: var(--ha-card-header-font-size, 22px); font-weight: 400; line-height: 1.3; }
-.chips { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
-.chips button { all: unset; cursor: pointer; font-size: 13px; line-height: 24px; color: var(--secondary-text-color); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips:empty { display: none; }
+.chips button { all: unset; position: relative; box-sizing: border-box; cursor: pointer; padding: 0 12px; font-size: 13px; line-height: 34px; color: var(--secondary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 18px; }
+/* Makes the chips easier to hit than they look. */
+.chips button::after { content: ""; position: absolute; inset: -4px 0; }
 .chips b { font-weight: 500; color: var(--primary-text-color); }
 .status { padding: 10px 16px 0; line-height: 1.4; }
 .status b { font-weight: 500; }
 .status small { display: block; font-size: 13px; color: var(--secondary-text-color); }
-.status.problem b { color: var(--error-color, #db4437); }
+.status.problem b { color: var(--zapny-error); }
 .empty { padding: 16px; line-height: 1.5; color: var(--secondary-text-color); }
+.empty a { display: block; padding: 12px 0; color: var(--primary-text-color); }
 svg { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
-.scene { background: linear-gradient(transparent 33.3%, #3f7d3a 33.3% 35.4%, #3a2b20 35.4% 65%, #2e2219 65%); }
-svg text { font-size: 11px; fill: #f2ece6; font-family: inherit; }
+.scene { background: linear-gradient(transparent 33.3%, var(--zapny-scene-grass) 33.3% 35.4%, var(--zapny-scene-soil) 35.4% 65%, var(--zapny-scene-deep) 65%); }
+svg text { font-size: 11px; fill: var(--zapny-scene-text); font-family: inherit; }
 svg text.sky { fill: var(--primary-text-color); font-size: 13px; }
 svg text.sky.sub { fill: var(--secondary-text-color); font-size: 11px; }
 svg text.big { font-size: 18px; }
-svg text.dim { fill: #d3c7bc; }
-.hole { fill: #14100d; stroke: #8d847b; stroke-width: 3; }
-.water { fill: #2676ad; transition: transform 1s ease; }
+svg text.dim { fill: var(--zapny-scene-dim); }
+.hole { fill: var(--zapny-scene-hole); stroke: var(--zapny-scene-rim); stroke-width: 3; }
+.water { fill: var(--zapny-scene-water); transition: transform 1s ease; }
 .guess { opacity: .55; }
-.water.low { fill: #c62f2f; }
-svg text.low { fill: #ff8a80; }
-.tap { fill: none; stroke: #c9b37a; stroke-width: 6; stroke-linejoin: round; }
+.water.low { fill: var(--zapny-scene-low); }
+svg text.low { fill: var(--zapny-scene-low-text); }
+.tap { fill: none; stroke: var(--zapny-scene-brass); stroke-width: 6; stroke-linejoin: round; }
 .tap.thin { stroke-width: 3; stroke-linecap: round; }
-.stream { fill: none; stroke: #5cc4ff; stroke-width: 4; stroke-dasharray: 5 2; animation: stream .35s linear infinite; }
-.splash { fill: none; stroke: #8fd6ff; stroke-width: 2; stroke-linecap: round; animation: splash .7s ease-out infinite; }
+.stream { fill: none; stroke: var(--zapny-scene-flow); stroke-width: 4; stroke-dasharray: 5 2; animation: stream .35s linear infinite; }
+.splash { fill: none; stroke: var(--zapny-scene-spray); stroke-width: 2; stroke-linecap: round; animation: splash .7s ease-out infinite; }
 @keyframes stream { to { stroke-dashoffset: -7; } }
 @keyframes splash { from { opacity: 1; transform: scale(.5); } to { opacity: 0; transform: scale(1.15); } }
-.pipe { fill: none; stroke: #7b858d; stroke-width: 4; }
-.flow { fill: none; stroke: #5cc4ff; stroke-width: 4; stroke-dasharray: 7 5; animation: flow .7s linear infinite; }
-.spray { fill: none; stroke: #5cc4ff; stroke-width: 2; stroke-dasharray: 3 4; animation: flow .5s linear infinite; }
-.device { fill: #aab3ba; }
-.device.on { fill: #ffc24d; }
-.mark { stroke: #ffc24d; stroke-width: 1.5; stroke-dasharray: 4 2; }
+.pipe { fill: none; stroke: var(--zapny-scene-pipe); stroke-width: 4; }
+.flow { fill: none; stroke: var(--zapny-scene-flow); stroke-width: 4; stroke-dasharray: 7 5; animation: flow .7s linear infinite; }
+.spray { fill: none; stroke: var(--zapny-scene-flow); stroke-width: 2; stroke-dasharray: 3 4; animation: flow .5s linear infinite; }
+.device { fill: var(--zapny-scene-metal); }
+.device.on { fill: var(--zapny-accent); }
+.mark { stroke: var(--zapny-accent); stroke-width: 1.5; stroke-dasharray: 4 2; }
 .mark.max { stroke: #fff; stroke-width: 1; stroke-dasharray: none; }
-.garden { box-sizing: border-box; max-width: 560px; margin: 0 auto; padding-bottom: 12px; background: #2e2219; color: #f2ece6; }
+.garden { box-sizing: border-box; max-width: 560px; margin: 0 auto; padding-bottom: 12px; background: var(--zapny-scene-deep); color: var(--zapny-scene-text); }
 .consumers { display: grid; align-items: start; }
 .consumer { all: unset; box-sizing: border-box; cursor: pointer; padding: 0 3px 6px; min-width: 0; text-align: center; font-size: 12px; line-height: 1.25; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
 .consumer svg { width: 48px; margin-bottom: 4px; }
 .consumer span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.consumer small { display: block; font-size: 11px; color: #d3c7bc; }
-.consumer circle { fill: #14100d; stroke: #8d847b; stroke-width: 2.5; }
-.consumer .head { fill: #aab3ba; }
-.consumer.spraying circle, .consumer.waiting circle { stroke: #5cc4ff; }
-.consumer.spraying small, .consumer.waiting small { color: #8fd6ff; }
-.consumer.dry circle { stroke: #ffa53d; }
-.consumer.dry small { color: #ffb965; }
+.consumer small { display: block; font-size: 11px; color: var(--zapny-scene-dim); }
+.consumer circle { fill: var(--zapny-scene-hole); stroke: var(--zapny-scene-rim); stroke-width: 2.5; }
+.post { stroke: var(--zapny-scene-metal); }
+.consumer .head { fill: var(--zapny-scene-metal); }
+.consumer.spraying circle, .consumer.waiting circle { stroke: var(--zapny-scene-flow); }
+.consumer.spraying small, .consumer.waiting small { color: var(--zapny-scene-spray); }
+.consumer.dry circle { stroke: var(--zapny-scene-dry); }
+.consumer.dry small { color: var(--zapny-scene-dry-text); }
 .consumer.unavailable, .consumer.busy { opacity: .5; }
-.expand { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; min-height: 40px; padding: 10px 16px 0; text-align: center; font-size: 13px; color: #d3c7bc; }
+.expand { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; min-height: 44px; padding: 12px 16px 0; text-align: center; font-size: 13px; color: var(--zapny-scene-dim); }
 .row small { display: block; font-size: 12px; color: var(--secondary-text-color); }
-.float { fill: #6b625a; }
-.float.on { fill: #57c7a0; }
+.float { fill: var(--zapny-scene-float); }
+.float.on { fill: var(--zapny-ok); }
 [data-more] { cursor: pointer; }
-[data-more]:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+[data-more]:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--zapny-accent); outline-offset: 2px; }
+/* Amber alone is hard to see on a light theme. */
+button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { box-shadow: 0 0 0 2px var(--primary-text-color); }
 @keyframes flow { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: reduce) { .flow, .spray, .stream, .splash { animation: none; } .water { transition: none; } }
 details { padding: 0 16px; border-top: 1px solid var(--divider-color); }
@@ -588,27 +636,28 @@ summary span { float: right; color: var(--secondary-text-color); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .row span:first-child { min-width: 0; }
 .row .field { display: flex; align-items: center; gap: 6px; flex: none; color: var(--secondary-text-color); }
-input, select { font: inherit; font-size: 16px; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; box-sizing: border-box; min-height: 40px; }
+input, select { font: inherit; font-size: 16px; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: var(--zapny-radius); padding: 8px; box-sizing: border-box; min-height: 44px; }
 input[type=number] { width: 92px; text-align: right; }
-.reset { font: inherit; width: calc(100% - 32px); margin: 12px 16px; min-height: 44px; cursor: pointer; border: 0; border-radius: 8px; color: #fff; background: #b3261e; }
+.reset { font: inherit; width: calc(100% - 32px); margin: 12px 16px; min-height: 44px; cursor: pointer; border: 0; border-radius: var(--zapny-radius); color: #fff; background: var(--zapny-danger); }
 .notices { padding: 8px 16px 0; font-size: 14px; line-height: 1.5; }
 .notices:empty { display: none; }
-.notices .bad { color: var(--error-color, #db4437); }
-input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--primary-color); }
-.ring { stroke: #8d847b; stroke-width: 1; opacity: .5; }
-.house { fill: #6e6259; }
-.roof { fill: #99503f; }
+.notices .bad { color: var(--zapny-error); }
+input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--zapny-accent); }
+.ring { stroke: var(--zapny-scene-rim); stroke-width: 1; opacity: .5; }
+.house { fill: var(--zapny-scene-house); }
+.roof { fill: var(--zapny-scene-roof); }
 .now { padding: 8px 16px 12px; line-height: 1.4; }
 .now b { display: block; font-weight: 500; }
+.now .caution { color: var(--primary-text-color); }
 .now small { display: block; font-size: 13px; color: var(--secondary-text-color); }
-.now .bad { color: var(--error-color, #db4437); }
-.now .caution { color: #d98200; }
+.now .bad { color: var(--zapny-error); }
+.caution ha-icon { color: var(--zapny-warning); }
 .actions { display: flex; gap: 8px; margin-top: 10px; }
-.button { font: inherit; flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; cursor: pointer; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 10px; }
+.button { font: inherit; flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; cursor: pointer; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: var(--zapny-radius); }
 .button:disabled { opacity: .4; cursor: default; }
-.button.main, .button[aria-pressed=true] { color: var(--text-primary-color, #fff); background: var(--primary-color); border-color: var(--primary-color); }
-.button.danger { color: #fff; background: #b3261e; border-color: #b3261e; }
-.button.warn { color: var(--error-color, #db4437); }
+.button.main, .button[aria-pressed=true] { font-weight: 500; color: var(--zapny-on-accent); background: var(--zapny-accent); border-color: var(--zapny-accent); }
+.button.danger { color: #fff; background: var(--zapny-danger); border-color: var(--zapny-danger); }
+.button.warn { color: var(--zapny-error); }
 .progress { display: flex; gap: 2px; height: 8px; margin-top: 8px; overflow: hidden; border-radius: 4px; }
 .zones, .zones span { display: flex; gap: 1px; min-width: 0; }
 .zones span { flex-direction: column; }
@@ -616,21 +665,22 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .zones .ahead { opacity: .35; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 10px 8px 0; border-top: 1px solid var(--divider-color); }
 .day { padding: 4px 2px; border-radius: 8px; }
-.day.today { background: color-mix(in srgb, var(--primary-color) 16%, transparent); }
+.day.today { background: color-mix(in srgb, var(--zapny-accent) 18%, transparent); }
 .day h3 { margin: 0 0 6px; text-align: center; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
 .day.today h3 { color: var(--primary-text-color); }
-.slot { position: relative; box-sizing: border-box; display: block; width: 100%; height: 66px; margin: 0 0 4px; padding: 5px 1px 8px; overflow: hidden; cursor: pointer; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 7px; }
+.slot { position: relative; box-sizing: border-box; display: block; width: 100%; height: 66px; margin: 0 0 4px; padding: 5px 1px 8px; overflow: hidden; cursor: pointer; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: var(--zapny-radius); }
 .slot b { display: block; font-weight: 500; }
 .slot small { display: block; font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; }
 .slot .zones { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; }
-.slot em { position: absolute; top: 0; right: 4px; font-style: normal; font-weight: 700; color: #e08600; }
+.slot em { position: absolute; top: 2px; right: 2px; width: 14px; border-radius: 7px; font-size: 11px; font-style: normal; font-weight: 700; line-height: 14px; color: var(--zapny-on-accent); background: var(--zapny-accent); }
 .slot.past { opacity: .6; }
 .slot.empty-slot { padding: 0; font-size: 18px; color: var(--secondary-text-color); background: none; border-style: dashed; }
 .slot.not { border-style: dashed; }
 .slot.not b { text-decoration: line-through; }
-.slot.not small { color: var(--error-color, #db4437); }
+.slot.not small { color: var(--zapny-error); }
 .slot.not .zones { opacity: .3; }
-.slot.running, .slot.chosen { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+.slot.running { border-color: var(--zapny-ok); box-shadow: 0 0 0 1px var(--zapny-ok); }
+.slot.chosen { border-color: var(--zapny-accent); box-shadow: 0 0 0 1px var(--zapny-accent); }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 16px 2px; font-size: 12px; line-height: 1.5; color: var(--secondary-text-color); }
 .legend span { display: flex; align-items: center; gap: 5px; }
 .legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
@@ -654,15 +704,17 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .zone small { display: block; font-size: 12px; color: var(--secondary-text-color); }
 .zone select { width: 52px; padding: 8px 4px; }
 .zone input[type=number] { width: 52px; padding: 8px 2px; text-align: center; appearance: textfield; }
-.zone .button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; flex: none; width: 40px; padding: 0; font-size: 20px; }
-.warning { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 1.4; background: color-mix(in srgb, #ffa53d 22%, transparent); }
-.condition { display: flex; gap: 12px; padding: 10px 0; }
-.condition > input { flex: none; margin: 0; }
+.zone .button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; flex: none; width: 44px; padding: 0; font-size: 20px; }
+.warning { display: flex; margin: 0 0 10px; padding: 10px 12px; border-left: 3px solid var(--zapny-warning); border-radius: var(--zapny-radius); font-size: 14px; line-height: 1.4; background: color-mix(in srgb, var(--zapny-warning) 16%, transparent); }
+.warning ha-icon { margin-top: 1px; color: var(--zapny-warning); }
+.condition { position: relative; display: flex; gap: 12px; padding: 10px 0; }
+.condition > input { position: relative; z-index: 1; flex: none; margin: 0; }
 .condition label { display: block; }
+.condition label::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 48px; }
 .condition small { display: block; font-size: 13px; color: var(--secondary-text-color); }
 .condition .limits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
 .condition .limits input { width: 68px; }
-.error { padding: 0 0 12px; color: var(--error-color, #db4437); }
+.error { padding: 0 0 12px; color: var(--zapny-error); }
 `;
 
 /** What both cards share: drawing only when something changed, and calling actions. */
@@ -977,7 +1029,7 @@ class GardenWellCard extends BaseCard {
     return `${this._header()}${
       views.length
         ? views.map((view, index) => this._view(view, index === views.length - 1)).join("")
-        : `<div class="empty">${esc(this._t.empty)}</div>`
+        : `<div class="empty">${esc(this._t.empty)}${guide(this._t)}</div>`
     }`;
   }
 
@@ -1055,10 +1107,13 @@ class GardenWellCard extends BaseCard {
     else if (suspects.length) lines.push(["bad", `${t.suspect}: ${list(suspects)}`]);
     if (info.lost?.length) lines.push(["bad", `${t.lost}: ${list(info.lost)}`]);
     if (info.ignored?.length) lines.push(["", `${t.ignored}: ${list(info.ignored)}`]);
-    if (this._isLow(place)) lines.push(["bad", t.lowWater]);
+    if (this._isLow(place)) lines.push(["bad", t.lowWater, "water-alert"]);
     if (info.level && info.decided_by === "floats") lines.push(["", t.byFloats]);
     return lines
-      .map(([kind, text]) => `<div class="${kind}">${esc(name)}: ${esc(text)}</div>`)
+      .map(
+        ([kind, text, symbol = "alert-circle"]) =>
+          `<div class="${kind}">${kind ? icon(symbol) : ""}${esc(name)}: ${esc(text)}</div>`,
+      )
       .join("");
   }
 
@@ -1069,7 +1124,7 @@ class GardenWellCard extends BaseCard {
   _locked(well, reservoir) {
     const source = this._state(reservoir ? reservoir.reservoir_state : well?.status);
     return source?.attributes.consumers_locked
-      ? `<div class="bad">${esc(this._t.locked)}</div>`
+      ? `<div class="bad">${icon("valve-closed")}${esc(this._t.locked)}</div>`
       : "";
   }
 
@@ -1114,7 +1169,11 @@ class GardenWellCard extends BaseCard {
     const problem = [well?.problem, reservoir?.problem].some(
       (id) => this._state(id)?.state === "on",
     );
-    return `<div class="status${problem ? " problem" : ""}"><b>${esc(name)}: ${esc(
+    const moving = [well?.pumping, reservoir?.outlet_pumping].some(
+      (id) => this._state(id)?.state === "on",
+    );
+    const sign = problem ? icon("alert-circle") : moving ? DOT : "";
+    return `<div class="status${problem ? " problem" : ""}"><b>${sign}${esc(name)}: ${esc(
       this._format(status),
     )}</b><small>${details.map(esc).join("<br>")}</small></div>`;
   }
@@ -1339,7 +1398,7 @@ class GardenWellCard extends BaseCard {
     return [322, 364]
       .map(
         (x) =>
-          `<path stroke="#aab3ba" stroke-width="4" d="M${x} 104v-9"/><g>${
+          `<path class="post" stroke-width="4" d="M${x} 104v-9"/><g>${
             running
               ? `<path class="spray" d="M${x} 93q-12 -20 -26 -3M${x} 93q-7 -27 -15 -22M${x} 93q7 -27 15 -22M${x} 93q12 -20 26 -3"/>`
               : ""
@@ -1903,7 +1962,7 @@ class GardenIrrigationCard extends BaseCard {
   _content() {
     const t = this._t.irrigation;
     const title = `<header><h2>${esc(this._config.title || t.title)}</h2></header>`;
-    if (!this._ids) return `${title}<div class="empty">${esc(t.none)}</div>`;
+    if (!this._ids) return `${title}<div class="empty">${esc(t.none)}${guide(this._t)}</div>`;
     const info = this._info;
     if (!info?.programs) return `${title}<div class="empty">${esc(this._t.unavailable)}</div>`;
     const ids = info.zones.map((zone) => zone.entity_id);
@@ -1958,7 +2017,7 @@ class GardenIrrigationCard extends BaseCard {
         t.ends(run.ends.slice(11, 16)),
         run.litres ? `${this._number(run.litres, 0)}\u00a0L` : "",
       ];
-      return `<b>${esc(t.watering(this._names(run.open)))}</b><small>${esc(
+      return `<b>${DOT}${esc(t.watering(this._names(run.open)))}</b><small>${esc(
         details.filter(Boolean).join(" · "),
       )}</small><div class="progress zones">${this._strip(program, run.step + 1)}</div>`;
     });
@@ -1967,7 +2026,9 @@ class GardenIrrigationCard extends BaseCard {
       const text = problem.ran ? t.stopped : t.notStarted;
       const time = (problem.ran ? problem.ended : problem.started).slice(11, 16);
       const reason = t.reasons[problem.result] || problem.result;
-      parts.push(`<p class="warning">${esc(text(time, problem.name, reason))}</p>`);
+      parts.push(
+        `<p class="warning">${icon("alert")}<span>${esc(text(time, problem.name, reason))}</span></p>`,
+      );
     }
     let buttons = "";
     if (info.runs.length) {
@@ -1994,12 +2055,12 @@ class GardenIrrigationCard extends BaseCard {
       ];
       parts.push(
         `<b>${esc(t.next(day, info.next_start.slice(11, 16), program.name))}</b>`,
-        `<small class="${shortage ? "caution" : ""}">${esc(
+        `<small class="${shortage ? "caution" : ""}">${shortage ? icon("water-alert") : ""}${esc(
           shortage || needs.filter(Boolean).join(", "),
         )}</small>`,
         first ? `<small>${esc(t.first(this._names([first])))}</small>` : "",
         reason
-          ? `<small class="bad">${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
+          ? `<small class="bad">${icon("alert-circle")}${esc(t.wouldNot(t.reasons[reason] || reason))}</small>`
           : "",
       );
       buttons =
@@ -2184,7 +2245,7 @@ class GardenIrrigationCard extends BaseCard {
       missing || `${total.join(", ")}.${shortage && ` ${shortage}`}`,
     )}</p>${warnings
       .filter(Boolean)
-      .map((text) => `<p class="warning">${esc(text)}</p>`)
+      .map((text) => `<p class="warning">${icon("alert")}<span>${esc(text)}</span></p>`)
       .join("")}${
       saved && isAhead && draft.days.includes(this._day)
         ? this._button(
@@ -2275,18 +2336,18 @@ class GardenIrrigationCard extends BaseCard {
   }
 }
 
-const CARDS = [
+export const CARDS = [
   [
     "garden-well-card",
     GardenWellCard,
-    "Garden Well Card",
-    "Wells, reservoirs and pumps of the Well Management integration",
+    "Zapny Well Card",
+    "Wells, reservoirs and pumps of the Zapny Well integration",
   ],
   [
     "garden-irrigation-card",
     GardenIrrigationCard,
-    "Garden Irrigation Card",
-    "The weekly irrigation plan of the Well Management integration",
+    "Zapny Irrigation Card",
+    "The weekly irrigation plan of the Zapny Well integration",
   ],
 ];
 
@@ -2299,7 +2360,7 @@ if (globalThis.customElements && !customElements.get("garden-well-card")) {
       name,
       description,
       preview: true,
-      documentationURL: "https://github.com/stanogustafik/garden-well-ha-lovelace-card",
+      documentationURL: "https://github.com/zapny-ha/zapny-well-card",
     });
   }
   console.info(`garden-well-card ${VERSION}`);
