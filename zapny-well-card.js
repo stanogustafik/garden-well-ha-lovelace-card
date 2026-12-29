@@ -3,8 +3,10 @@
  * No dependencies and no build step. All control logic is in the integration.
  */
 
-const VERSION = "0.6.0";
-const DOMAIN = "well_management";
+const VERSION = "0.7.0";
+// The second one was used until version 0.6 of the integration.
+const DOMAINS = ["zapny_well", "well_management"];
+const DEVICES = DOMAINS.map((integration) => ({ integration }));
 const GUIDE = "https://github.com/zapny-ha/zapny-well#readme";
 
 const TEXTS = {
@@ -378,7 +380,7 @@ export const num = (value) => {
 export function discover(hass, devices) {
   const byDevice = new Map();
   for (const entity of Object.values(hass.entities || {})) {
-    if (entity.platform !== DOMAIN || !entity.device_id) continue;
+    if (!DOMAINS.includes(entity.platform) || !entity.device_id) continue;
     if (!byDevice.has(entity.device_id)) {
       byDevice.set(entity.device_id, { device: entity.device_id });
     }
@@ -846,7 +848,7 @@ const WELL_SETTINGS = [
 ];
 const IGNORE_SETTINGS = ["ignore_level", "ignore_low", "ignore_high"];
 
-class GardenWellCard extends BaseCard {
+class ZapnyWellCard extends BaseCard {
   static getConfigForm() {
     const labels = texts(document.documentElement.lang).form;
     return {
@@ -857,7 +859,7 @@ class GardenWellCard extends BaseCard {
           selector: {
             device: {
               multiple: true,
-              filter: { integration: DOMAIN },
+              filter: DEVICES,
             },
           },
         },
@@ -1684,13 +1686,13 @@ export function daySlot(program, day, date, now, { skipped, history, runs }) {
   return planned ? { kind: "past" } : null;
 }
 
-class GardenIrrigationCard extends BaseCard {
+class ZapnyIrrigationCard extends BaseCard {
   static getConfigForm() {
     const labels = texts(document.documentElement.lang).irrigation.form;
     return {
       schema: [
         { name: "title", selector: { text: {} } },
-        { name: "device", selector: { device: { filter: { integration: DOMAIN } } } },
+        { name: "device", selector: { device: { filter: DEVICES } } },
       ],
       computeLabel: (schema) => labels[schema.name],
     };
@@ -1754,7 +1756,7 @@ class GardenIrrigationCard extends BaseCard {
   _find() {
     const parts = {};
     for (const entity of Object.values(this._hass.entities || {})) {
-      if (entity.platform !== DOMAIN || !entity.device_id) continue;
+      if (!DOMAINS.includes(entity.platform) || !entity.device_id) continue;
       if (this._config.device && entity.device_id !== this._config.device) continue;
       parts[entity.device_id] ??= {};
       parts[entity.device_id][entity.translation_key] = entity.entity_id;
@@ -1796,7 +1798,8 @@ class GardenIrrigationCard extends BaseCard {
   // --- Events ---------------------------------------------------------------
 
   _act(service, data = {}) {
-    return this._call(DOMAIN, service, null, { config_entry: this._info.system_id, ...data });
+    const domain = this._hass.entities[this._ids.irrigation].platform;
+    return this._call(domain, service, null, { config_entry: this._info.system_id, ...data });
   }
 
   _edit(program, day) {
@@ -2338,20 +2341,26 @@ class GardenIrrigationCard extends BaseCard {
 
 export const CARDS = [
   [
-    "garden-well-card",
-    GardenWellCard,
+    "zapny-well-card",
+    ZapnyWellCard,
     "Zapny Well Card",
     "Wells, reservoirs and pumps of the Zapny Well integration",
   ],
   [
-    "garden-irrigation-card",
-    GardenIrrigationCard,
+    "zapny-irrigation-card",
+    ZapnyIrrigationCard,
     "Zapny Irrigation Card",
     "The weekly irrigation plan of the Zapny Well integration",
   ],
 ];
 
-if (globalThis.customElements && !customElements.get("garden-well-card")) {
+// Dashboards made until version 0.6 use these types.
+export const FORMER_TYPES = {
+  "garden-well-card": ZapnyWellCard,
+  "garden-irrigation-card": ZapnyIrrigationCard,
+};
+
+if (globalThis.customElements && !customElements.get("zapny-well-card")) {
   window.customCards = window.customCards || [];
   for (const [type, card, name, description] of CARDS) {
     customElements.define(type, card);
@@ -2363,5 +2372,9 @@ if (globalThis.customElements && !customElements.get("garden-well-card")) {
       documentationURL: "https://github.com/zapny-ha/zapny-well-card",
     });
   }
-  console.info(`garden-well-card ${VERSION}`);
+  for (const [type, card] of Object.entries(FORMER_TYPES)) {
+    // One class can have only one name.
+    if (!customElements.get(type)) customElements.define(type, class extends card {});
+  }
+  console.info(`zapny-well-card ${VERSION}`);
 }

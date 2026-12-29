@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   CARDS,
+  FORMER_TYPES,
   consumerState,
   daySlot,
   discover,
@@ -20,9 +21,9 @@ import {
   shortNames,
   tapRuns,
   weekDates,
-} from "../garden-well-card.js";
+} from "../zapny-well-card.js";
 
-const entity = (entity_id, translation_key, device_id, platform = "well_management") => ({
+const entity = (entity_id, translation_key, device_id, platform = "zapny_well") => ({
   entity_id,
   translation_key,
   device_id,
@@ -256,8 +257,20 @@ test("the names may change, but dashboards depend on the types", () => {
   assert.deepEqual(
     CARDS.map(([type, , name]) => [type, name]),
     [
-      ["garden-well-card", "Zapny Well Card"],
-      ["garden-irrigation-card", "Zapny Irrigation Card"],
+      ["zapny-well-card", "Zapny Well Card"],
+      ["zapny-irrigation-card", "Zapny Irrigation Card"],
     ],
   );
+  assert.deepEqual(Object.keys(FORMER_TYPES), ["garden-well-card", "garden-irrigation-card"]);
+});
+
+test("systems of the former integration are still found", () => {
+  const entities = Object.fromEntries(
+    Object.entries(hass.entities).map(([id, item]) => [
+      id,
+      { ...item, platform: item.platform.replace("zapny_well", "well_management") },
+    ]),
+  );
+  assert.deepEqual(discover({ ...hass, entities }), discover(hass));
+  assert.ok(discover(hass).length);
 });

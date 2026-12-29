@@ -33,6 +33,8 @@ Requires Home Assistant 2025.7 or newer.
 
 The card finds your systems by itself and draws a well, a well with a reservoir, or a rainwater tank.
 
+Dashboards made with version 0.6 or older keep working: the former types `custom:garden-well-card` and `custom:garden-irrigation-card` are still accepted. If you add resources by hand, the file is now called `zapny-well-card.js`.
+
 ## Options
 
 All options are available in the visual editor.
@@ -47,7 +49,7 @@ All options are available in the visual editor.
 | `settings` | `basic` | `none`, `basic` (pumping mode, and ignoring a suspect sensor) or `all` (also levels, rest period and control) |
 
 ```yaml
-type: custom:garden-well-card
+type: custom:zapny-well-card
 title: Garden
 sensors:
   - sensor.garden_temperature
@@ -73,7 +75,7 @@ The same download contains a second card, **Zapny Irrigation Card**. It shows an
 2. Add the card **Zapny Irrigation Card** to a dashboard.
 
 ```yaml
-type: custom:garden-irrigation-card
+type: custom:zapny-irrigation-card
 ```
 
 It has two options: `title`, and `device` with the ID of an irrigation device if you have more than one.

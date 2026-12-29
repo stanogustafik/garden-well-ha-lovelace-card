@@ -7,7 +7,7 @@ This document covers two repositories:
 | Repository | Role |
 | --- | --- |
 | `Well-management-HA-custom-integration` | Measures, decides and protects the pump. Works without the card. |
-| `garden-well-ha-lovelace-card` (this one) | Shows the system and lets the user tune it. Contains no control logic. |
+| `zapny-well-card` (this one) | Shows the system and lets the user tune it. Contains no control logic. |
 
 They are installed separately through HACS. The integration's entities are the contract between them.
 

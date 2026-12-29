@@ -33,6 +33,8 @@ Potrebuje Home Assistant 2025.7 alebo novší.
 
 Systémy si karta nájde sama a nakreslí studňu, studňu s nádržou alebo nádrž na dažďovú vodu.
 
+Nástenky z verzie 0.6 a starších fungujú ďalej: pôvodné typy `custom:garden-well-card` a `custom:garden-irrigation-card` karta stále pozná. Ak zdroje pridávate ručne, súbor sa teraz volá `zapny-well-card.js`.
+
 ## Možnosti
 
 Všetky možnosti sú aj vo vizuálnom editore.
@@ -47,7 +49,7 @@ Všetky možnosti sú aj vo vizuálnom editore.
 | `settings` | `basic` | `none` (žiadne), `basic` (režim čerpania a ignorovanie podozrivého snímača) alebo `all` (aj hladiny, oddych a riadenie) |
 
 ```yaml
-type: custom:garden-well-card
+type: custom:zapny-well-card
 title: Záhrada
 sensors:
   - sensor.garden_temperature
@@ -73,7 +75,7 @@ V tom istom balíku je druhá karta, **Zapny Irrigation Card**. Ukazuje a mení 
 2. Na nástenku pridajte kartu **Zapny Irrigation Card**.
 
 ```yaml
-type: custom:garden-irrigation-card
+type: custom:zapny-irrigation-card
 ```
 
 Má dve možnosti: `title` je nadpis a `device` ID zariadenia závlahy, ak ich máte viac.
