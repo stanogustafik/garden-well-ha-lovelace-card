@@ -9,7 +9,7 @@ This document covers two repositories:
 | `Well-management-HA-custom-integration` | Measures, decides and protects the pump. Works without the card. |
 | `zapny-well-card` (this one) | Shows the system and lets the user tune it. Contains no control logic. |
 
-They are installed separately through HACS. The integration's entities are the contract between them.
+They are installed separately through the Marketplace. The integration's entities are the contract between them.
 
 ## 1. Goals
 

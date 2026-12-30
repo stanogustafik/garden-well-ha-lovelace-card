@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Custom-orange.svg" alt="Marketplace: custom repository"></a>
   <a href="https://github.com/zapny-ha/zapny-well-card/releases"><img src="https://img.shields.io/github/v/release/zapny-ha/zapny-well-card" alt="Vydanie"></a>
 </p>
 
@@ -27,9 +27,11 @@ Karta potrebuje [integráciu Zapny Well](https://github.com/zapny-ha/zapny-well)
 Potrebuje Home Assistant 2025.7 alebo novší.
 
 1. Nainštalujte integráciu a pridajte do nej svoj zdroj vody.
-2. V HACS otvorte ponuku, zvoľte **Vlastné repozitáre** a pridajte tento repozitár ako **Nástenku** (Dashboard).
+2. Otvorte **Nastavenia → Marketplace**, zvoľte **Pridať z odkazu** a vložte `https://github.com/zapny-ha/zapny-well-card`.
 3. Nainštalujte **Zapny Well Card** a obnovte prehliadač.
 4. Upravte nástenku, zvoľte **Pridať kartu** a vyberte **Zapny Well Card**.
+
+V Home Assistante 2026.10 a staršom pridajte ten istý odkaz v HACS cez **Vlastné repozitáre**, typ **Dashboard**.
 
 Systémy si karta nájde sama a nakreslí studňu, studňu s nádržou alebo nádrž na dažďovú vodu.
 
