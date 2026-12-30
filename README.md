@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Custom-orange.svg" alt="Marketplace: custom repository"></a>
   <a href="https://github.com/zapny-ha/zapny-well-card/releases"><img src="https://img.shields.io/github/v/release/zapny-ha/zapny-well-card" alt="Release"></a>
 </p>
 
@@ -27,9 +27,11 @@ The card needs the [Zapny Well integration](https://github.com/zapny-ha/zapny-we
 Requires Home Assistant 2025.7 or newer.
 
 1. Install the integration and add your water source to it.
-2. In HACS, open the menu, choose **Custom repositories** and add this repository as a **Dashboard**.
+2. Go to **Settings → Marketplace**, select **Add from link** and enter `https://github.com/zapny-ha/zapny-well-card`.
 3. Install **Zapny Well Card** and reload the browser.
 4. Edit a dashboard, choose **Add card** and pick **Zapny Well Card**.
+
+On Home Assistant 2026.10 or older, add the same link in HACS under **Custom repositories**, type **Dashboard**.
 
 The card finds your systems by itself and draws a well, a well with a reservoir, or a rainwater tank.
 
